@@ -7,6 +7,7 @@ Herramienta web de una sola página para aprender las notas del diapasón de la 
 - **Práctica adaptativa:** cada posición del mástil guarda lo bien que la dominas (acierto rápido, acierto lento o fallo; el límite de «lento» baja de 2,5 s a 1,5 s a medida que dominas cada posición). Las posiciones flojas y las nuevas salen más a menudo, y un fallo vuelve a preguntarse 2 o 3 preguntas después.
 - **Repetición espaciada:** cada posición tiene un intervalo de repaso que crece con cada acierto (1, 2,5, 6, 16… días). Lo que no repasas se va olvidando en el mapa de calor, y lo que toca repasar hoy sale antes.
 - **Corrección activa:** tras un fallo hay que dar la respuesta correcta para seguir.
+- **Práctica diaria:** objetivo de minutos al día (3, 5, 10 o 15), racha de días seguidos con récord y vista de la última semana.
 - **Referencias:** tras un fallo o un acierto lento, la app relaciona la nota con referencias conocidas (cuerdas al aire, trastes 3, 5, 7 y 12): por ejemplo, «es la misma nota que la 5ª al aire; 2 trastes antes del traste 7».
 - **Dificultad dosificada (regla del 85 %):** si aciertas mucho entran posiciones nuevas; si fallas más de un 25 %, se pausan hasta que consolides las que ya practicas.
 - **Mapa de calor:** en Opciones, cada casilla se colorea en rojo, ámbar o verde según tu dominio, con un resumen de la última sesión y las posiciones a repasar. El progreso se guarda en el navegador y se puede borrar.
