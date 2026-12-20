@@ -93,7 +93,7 @@ h1,h2,p{margin:0}
 <div class="opt"><span>Sonido</span><div class="seg" data-opt="sound"><button data-val="1">Sí</button><button data-val="0">No</button></div></div>
 <div class="opt"><span>Cuerdas</span><div id="strChips" class="seg"></div></div>
 <div class="opt"><span>Trastes</span><div class="pills"><button data-fa="all">Todos</button><button data-fa="none">Ninguno</button><button data-r="1-12">1–12</button><button data-r="1-5">1–5</button><button data-r="5-9">5–9</button><button data-r="12-22">12–22</button></div></div>
-<p class="hint">Elige un rango o pulsa los números junto al mástil para incluir o quitar trastes sueltos. El 0 es la cuerda al aire.</p>
+<p class="hint">Elige un rango o pulsa los números junto al mástil para incluir o quitar trastes sueltos. El 0 es la cuerda al aire: los rangos que empiezan en 1 la incluyen.</p>
 <div id="preview"></div>
 <div id="prog"></div>
 </section>
@@ -193,9 +193,13 @@ const NAMES={
   en:{sharp:['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'],
       flat:['C','D♭','D','E♭','E','F','G♭','G','A♭','A','B♭','B']}
 };
-const DEF={strings:[1,2,3,4,5,6],mode:'name',v:3,fr:[1,2,3,4,5,6,7,8,9,10,11,12],acc:'nat',lang:'en',view:'auto',sound:true,goal:5};
+const DEF={strings:[1,2,3,4,5,6],mode:'name',v:4,fr:[0,1,2,3,4,5,6,7,8,9,10,11,12],acc:'nat',lang:'en',view:'auto',sound:true,goal:5};
 let S={...DEF};
-try{const j=JSON.parse(localStorage.getItem('diapason-v1')||'null');if(j){if((j.v||0)<3)delete j.fr;S={...DEF,...j}}}catch(e){}
+try{const j=JSON.parse(localStorage.getItem('diapason-v1')||'null');if(j){
+  if((j.v||0)<3)delete j.fr;
+  // v4: los rangos que empiezan en el traste 1 incluyen también la cuerda al aire (0)
+  else if((j.v||0)<4&&Array.isArray(j.fr)&&j.fr[0]===1&&j.fr.every((f,i)=>f===i+1))j.fr=[0,...j.fr];
+  S={...DEF,...j,v:DEF.v}}}catch(e){}
 if(!Array.isArray(S.strings)||!S.strings.length)S.strings=[...DEF.strings];
 S.fr=[...new Set((Array.isArray(S.fr)?S.fr:[]).map(Number).filter(f=>Number.isInteger(f)&&f>=0&&f<=22))].sort((a,b)=>a-b);if(!S.fr.length)S.fr=[...DEF.fr];
 const save=()=>{try{localStorage.setItem('diapason-v1',JSON.stringify(S))}catch(e){}};
@@ -424,6 +428,8 @@ function renderBoard(el,o={}){
 }
 
 /* ---------- ajustes ---------- */
+// rango de trastes de un botón: los que empiezan en 1 incluyen también el 0 (cuerda al aire)
+const frRange=r=>{const [a,c]=r.split('-').map(Number);return [a===1?0:a,c]};
 function renderSetup(){
   $('#strChips').innerHTML=[6,5,4,3,2,1].map(s=>`<button class="${S.strings.includes(s)?'on':''}" data-s="${s}" aria-pressed="${S.strings.includes(s)}">${s}ª<small>${name(OPEN[s])}</small></button>`).join('');
   document.querySelectorAll('#setup .mode').forEach(b=>b.classList.toggle('on',b.dataset.mode===S.mode));
@@ -433,7 +439,7 @@ function renderSetup(){
   });
   document.querySelectorAll('#setup .pills button').forEach(b=>{
     if(b.dataset.fa==='none'){b.classList.toggle('on',!S.fr.length);return}
-    const [a,c]=(b.dataset.r||'0-22').split('-').map(Number);
+    const [a,c]=frRange(b.dataset.r||'0-22');
     b.classList.toggle('on',S.fr.join(',')===Array.from({length:c-a+1},(_,i)=>a+i).join(','));
   });
   $('#start').disabled=!S.fr.length;
@@ -473,7 +479,7 @@ $('#setup').addEventListener('click',e=>{
   if(b.dataset.s){const s=+b.dataset.s,i=S.strings.indexOf(s);
     if(i>=0){if(S.strings.length>1)S.strings.splice(i,1)}else S.strings.push(s);
     S.strings.sort((x,y)=>x-y)}
-  else if(b.dataset.r){const [a,c]=b.dataset.r.split('-').map(Number);S.fr=Array.from({length:c-a+1},(_,i)=>a+i)}
+  else if(b.dataset.r){const [a,c]=frRange(b.dataset.r);S.fr=Array.from({length:c-a+1},(_,i)=>a+i)}
   else if(b.dataset.fa){S.fr=b.dataset.fa==='all'?Array.from({length:23},(_,i)=>i):[]}
   else if(b.dataset.mode){S.mode=b.dataset.mode}
   else if(b.closest('.seg')){const o=b.closest('.seg').dataset.opt,v=b.dataset.val;
