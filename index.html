@@ -40,6 +40,12 @@ h1,h2,p{margin:0}
 .seg button{background:none;padding:6px 12px}
 .seg button.on{background:var(--acc);color:#1a1208;font-weight:600}
 #preview{overflow-x:auto;margin-top:14px}
+#prog{margin-top:6px}
+#prog .sess{font-size:14px;margin:6px 0}
+#prog .sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin:0 4px 0 6px;vertical-align:-1px;opacity:.8}
+#prog .sw:first-child{margin-left:0}
+#resetProg{color:var(--mut);font-size:13px;text-decoration:underline;padding:4px 0}
+#resetProg.sure{color:var(--bad);font-weight:600}
 .primary{width:100%;background:var(--acc);color:#1a1208;font-weight:700;font-size:18px;padding:15px;border-radius:14px;margin:4px 0 24px}
 </style>
 <h1>Diapasón</h1>
@@ -64,6 +70,7 @@ h1,h2,p{margin:0}
 <div class="opt"><span>Trastes</span><div class="pills"><button data-fa="all">Todos</button><button data-fa="none">Ninguno</button><button data-r="1-12">1–12</button><button data-r="1-5">1–5</button><button data-r="5-9">5–9</button><button data-r="12-22">12–22</button></div></div>
 <p class="hint">Elige un rango o pulsa los números junto al mástil para incluir o quitar trastes sueltos. El 0 es la cuerda al aire.</p>
 <div id="preview"></div>
+<div id="prog"></div>
 </section>
 
 <button id="start" class="primary">Empezar</button>
@@ -87,7 +94,7 @@ h1,h2,p{margin:0}
 #studyBar button.on{background:var(--acc);color:#1a1208;font-weight:700}
 #pad{position:sticky;bottom:0;z-index:5;display:grid;gap:6px;background:linear-gradient(to top,var(--bg) 70%,transparent);padding-bottom:calc(10px + env(safe-area-inset-bottom))}
 #pad button{height:52px;border-radius:12px;background:var(--card2);font-weight:600;font-size:16px}
-#pad button:active{background:#3a2c14}
+#pad button:active,#pad button.pend{background:#3a2c14;outline:2px solid var(--acc)}
 #pad button.ok{background:var(--ok);color:#06251a}
 #pad button.bad{background:var(--bad);color:#fff}
 #pad button:disabled{cursor:default}
@@ -157,6 +164,29 @@ const isVert=()=>S.view==='v'?true:S.view==='h'?false:document.documentElement.c
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const pcAt=(s,f)=>(OPEN[s]+f)%12;
 
+/* ---------- progreso (dominio por posición) ---------- */
+// Cada posición cuerda-traste guarda m: dominio de 0 a 1 (media móvil).
+// Acierto rápido = 1, acierto lento = 0,5, fallo = 0.
+const SLOW=2500,PKEY='diapason-prog-v1';
+let P={};
+try{const j=JSON.parse(localStorage.getItem(PKEY)||'{}');if(j&&typeof j==='object')P=j}catch(e){}
+const saveP=()=>{try{localStorage.setItem(PKEY,JSON.stringify(P))}catch(e){}};
+const pk=(s,f)=>s+'-'+f;
+function rec(s,f,q){
+  const e=P[pk(s,f)]||(P[pk(s,f)]={n:0,m:.3});
+  e.n++;e.m=+(e.m+.4*(q-e.m)).toFixed(3);
+}
+const score=(ok,ms)=>ok?(ms<=SLOW?1:.5):0;
+// peso de una posición al elegir pregunta: sin ver = 2, dominada ≈ 0,3, floja hasta 3
+const weight=(s,f)=>{const e=P[pk(s,f)];return e?.2+3*(1-e.m):2};
+const level=m=>m>=.8?'ok':m>=.45?'mid':'bad';
+const HEAT={ok:'#3ecf8e',mid:'#f5b942',bad:'#ef5b5b'};
+function wpick(arr,wf){
+  const ws=arr.map(wf);let r=Math.random()*ws.reduce((a,b)=>a+b,0);
+  for(let i=0;i<arr.length;i++){r-=ws[i];if(r<=0)return arr[i]}
+  return arr[arr.length-1];
+}
+
 /* ---------- sonido ---------- */
 let AC=null;
 function audio(){try{if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(C)AC=new C()}if(AC&&AC.state==='suspended')AC.resume()}catch(e){}return AC}
@@ -210,6 +240,12 @@ function renderBoard(el,o={}){
   // trastes y cejuela
   for(let i=1;i<=N;i++)h+=line(wire(i),bS,wire(i),bE,'stroke="#cfd2d6" stroke-width="2.4"');
   h+=line(head,bS-2,head,bE+2,'stroke="#f1e8d0" stroke-width="6"');
+  // mapa de calor: dominio de cada posición
+  if(o.heat)for(let s=1;s<=6;s++)for(let f=0;f<=N;f++){
+    const e=P[pk(s,f)];if(!e)continue;
+    const a0=f===0?12:wire(f-1)+1,a1=f===0?head-5:wire(f);
+    h+=rect(a0,a1,ac(s)-sp/2+3,ac(s)+sp/2-3,`rx="4" fill="${HEAT[level(e.m)]}" opacity=".45" pointer-events="none"`);
+  }
   // cuerdas
   const W={1:1.2,2:1.6,3:2,4:2.7,5:3.4,6:4.3};
   for(let s=1;s<=6;s++){
@@ -263,10 +299,36 @@ function renderSetup(){
     b.classList.toggle('on',S.fr.join(',')===Array.from({length:c-a+1},(_,i)=>a+i).join(','));
   });
   $('#start').disabled=!S.fr.length;
-  renderBoard($('#preview'),{ordFor:[1,2,3,4,5,6],toggles:true});
+  renderBoard($('#preview'),{ordFor:[1,2,3,4,5,6],toggles:true,heat:true});
+  renderProg();
 }
+function renderProg(){
+  let h='';
+  if(lastSess){
+    const avg=(lastSess.ms/lastSess.tot/1000).toFixed(1);
+    h+=`<p class="sess">Última sesión: <b>${lastSess.ok}/${lastSess.tot}</b> aciertos · media ${avg} s · mejor racha ${lastSess.best}</p>`;
+  }
+  const seen=Object.keys(P).length;
+  if(!seen){h+=`<p class="hint">Al practicar, cada casilla del mástil se irá coloreando según lo bien que la dominas.</p>`}
+  else{
+    const weak=[];
+    S.strings.forEach(s=>S.fr.forEach(f=>{const e=P[pk(s,f)];if(e&&e.m<.8)weak.push({s,f,m:e.m})}));
+    weak.sort((a,b)=>a.m-b.m);
+    h+=`<p class="hint"><span class="sw" style="background:${HEAT.bad}"></span>Floja <span class="sw" style="background:${HEAT.mid}"></span>En progreso <span class="sw" style="background:${HEAT.ok}"></span>Dominada · ${seen} posiciones practicadas</p>`;
+    if(weak.length)h+=`<p class="hint">A repasar: ${weak.slice(0,4).map(w=>`${w.s}ª traste ${w.f} (${name(pcAt(w.s,w.f))})`).join(', ')}</p>`;
+    h+=`<button id="resetProg">Borrar progreso</button>`;
+  }
+  $('#prog').innerHTML=h;
+}
+$('#prog').addEventListener('click',e=>{
+  const b=e.target.closest('#resetProg');if(!b)return;
+  // confirmación en la propia página: hay que pulsar dos veces
+  if(!b.dataset.sure){b.dataset.sure='1';b.textContent='¿Seguro? Pulsa otra vez para borrarlo todo';b.classList.add('sure');
+    setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='Borrar progreso';b.classList.remove('sure')}},4000);return}
+  P={};lastSess=null;saveP();renderSetup();
+});
 $('#setup').addEventListener('click',e=>{
-  const b=e.target.closest('button');if(!b)return;
+  const b=e.target.closest('button');if(!b||b.id==='resetProg')return;
   if(b.id==='start'){if(S.fr.length)start();return}
   if(b.dataset.s){const s=+b.dataset.s,i=S.strings.indexOf(s);
     if(i>=0){if(S.strings.length>1)S.strings.splice(i,1)}else S.strings.push(s);
@@ -287,16 +349,17 @@ $('#preview').addEventListener('click',e=>{
 });
 
 /* ---------- práctica ---------- */
-let Q=null,stats,timer=null,filterPc=null,lastTap=null,onPlay=false;
+let Q=null,stats,timer=null,filterPc=null,lastTap=null,onPlay=false,lastSess=null,retry=[],qn=0,pend=null;
 const resetStats=()=>{stats={ok:0,tot:0,streak:0,best:0,ms:0}};
 
 function start(){
-  audio();resetStats();filterPc=null;lastTap=null;onPlay=true;
+  audio();resetStats();filterPc=null;lastTap=null;onPlay=true;retry=[];qn=0;pend=null;
   $('#setup').classList.add('hidden');$('#play').classList.remove('hidden');
   window.scrollTo(0,0);nextQ();
 }
 $('#back').addEventListener('click',()=>{
-  clearTimeout(timer);onPlay=false;
+  clearTimeout(timer);clearPend();onPlay=false;
+  if(stats.tot)lastSess={...stats};
   $('#play').classList.add('hidden');$('#setup').classList.remove('hidden');renderSetup();window.scrollTo(0,0);
 });
 
@@ -305,30 +368,45 @@ function nextQ(){
   if(S.mode==='study'){Q=null;draw();return}
   const al=allowed(),prev=Q,cands=[];
   S.strings.forEach(s=>{for(const f of S.fr){const pc=pcAt(s,f);if(al.includes(pc))cands.push({s,f,pc})}});
-  let q=null;
+  let q=null;qn++;
+  const same=(a,b)=>a&&b&&a.s===b.s&&(S.mode==='name'?a.f===b.f:a.pc===b.pc);
   if(S.mode==='name'){
-    for(let t=0;t<60&&!q;t++){const c=pick(cands);
-      if(prev&&prev.s===c.s&&prev.f===c.f&&cands.length>1)continue;
+    // un fallo reciente vuelve a salir a las 2-3 preguntas
+    const ri=retry.findIndex(r=>r.due<=qn&&!same(r,prev)&&cands.some(c=>same(c,r)));
+    if(ri>=0){const r=retry.splice(ri,1)[0];q={s:r.s,f:r.f,pc:pcAt(r.s,r.f)}}
+    for(let t=0;t<60&&!q;t++){const c=wpick(cands,c=>weight(c.s,c.f));
+      if(same(c,prev)&&cands.length>1)continue;
       q={s:c.s,f:c.f,pc:c.pc}}
     if(!q){const c=pick(cands);q={s:c.s,f:c.f,pc:c.pc}}
   }else{
-    const sp=[];cands.forEach(c=>{if(!sp.some(x=>x.s===c.s&&x.pc===c.pc))sp.push({s:c.s,pc:c.pc})});
-    for(let t=0;t<60&&!q;t++){const c=pick(sp);
-      if(prev&&prev.s===c.s&&prev.pc===c.pc&&sp.length>1)continue;
+    const sp=[];cands.forEach(c=>{const x=sp.find(x=>x.s===c.s&&x.pc===c.pc);
+      if(x)x.w=Math.max(x.w,weight(c.s,c.f));else sp.push({s:c.s,pc:c.pc,w:weight(c.s,c.f)})});
+    const ri=retry.findIndex(r=>r.due<=qn&&!same(r,prev)&&sp.some(c=>same(c,r)));
+    if(ri>=0){const r=retry.splice(ri,1)[0];q={s:r.s,pc:r.pc}}
+    for(let t=0;t<60&&!q;t++){const c=wpick(sp,c=>c.w);
+      if(same(c,prev)&&sp.length>1)continue;
       q={s:c.s,pc:c.pc}}
     if(!q){const c=pick(sp);q={s:c.s,pc:c.pc}}
   }
   q.t0=performance.now();q.done=false;Q=q;draw();
 }
 
-function finish(ok,chosen){
+function finish(ok,chosen,t1=performance.now()){
+  const ms=t1-Q.t0;
   Q.done=true;Q.ok=ok;Q.chosen=chosen;
-  stats.tot++;stats.ms+=performance.now()-Q.t0;
+  stats.tot++;stats.ms+=ms;
   if(ok){stats.ok++;stats.streak++;stats.best=Math.max(stats.best,stats.streak)}else stats.streak=0;
+  // guarda el dominio de la posición
+  const q=score(ok,ms);
+  if(S.mode==='name')rec(Q.s,Q.f,q);
+  else if(ok)rec(Q.s,Q.pick,q);
+  else fretsOf(Q.s,Q.pc).forEach(f=>rec(Q.s,f,0));
+  saveP();
+  if(!ok)retry.push({s:Q.s,f:Q.f,pc:Q.pc,due:qn+2+(Math.random()<.5?1:0)});
   draw();
-  timer=setTimeout(nextQ,ok?900:2200);
+  timer=setTimeout(nextQ,ok?400:2200);
 }
-function answerName(pc){if(!Q||Q.done)return;play(Q.s,Q.f);finish(pc===Q.pc,pc)}
+function answerName(pc,t1){if(!Q||Q.done)return;play(Q.s,Q.f);finish(pc===Q.pc,pc,t1)}
 function answerFind(f){
   if(!Q||Q.done)return;Q.pick=f;play(Q.s,f);
   const ok=pcAt(Q.s,f)===Q.pc;
@@ -347,7 +425,7 @@ function draw(){
     p=`<div><div class="pt">Toca una nota para oírla</div><div class="ps">Filtra una nota abajo para verla en todas tus cuerdas</div></div>`;
   }else if(!Q.done){
     p=S.mode==='name'
-      ?`<div><div class="pt">¿Qué nota es?</div><div class="ps">Cuerda ${Q.s}ª, el punto marcado</div></div>`
+      ?`<div><div class="pt">¿Qué nota es?</div><div class="ps">Cuerda ${Q.s}ª, el punto marcado${KB?` · teclado: C D E F G A B${allowed().length>7?' (después # o b)':''}`:''}</div></div>`
       :`<div><div class="pt">Encuentra <span class="big">${name(Q.pc)}</span> en la ${Q.s}ª</div><div class="ps">${S.fr.includes(0)?'Cuerda al aire: toca el círculo de la cabeza':'Toca el traste en la cuerda marcada'}</div></div>`;
   }else{
     const where=S.mode==='name'?`cuerda ${Q.s}ª, traste ${Q.f}`:`cuerda ${Q.s}ª, traste ${fretsOf(Q.s,Q.pc).join(' o ')}`;
@@ -414,6 +492,35 @@ $('#studyBar').addEventListener('click',e=>{
   filterPc=b.dataset.pc==='all'?null:+b.dataset.pc;lastTap=null;drawBoard();drawBars();
 });
 $('#prompt').addEventListener('click',e=>{if(e.target.closest('#skip'))nextQ()});
+
+/* ---------- teclado ---------- */
+// Nombrar: letra C D E F G A B; con alteraciones, # (o +) / b (o -) justo después.
+const KB=matchMedia('(hover:hover) and (pointer:fine)').matches;
+const LET={c:0,d:2,e:4,f:5,g:7,a:9,b:11};
+function clearPend(){if(pend){clearTimeout(pend.tm);pend=null}document.querySelectorAll('#pad .pend').forEach(b=>b.classList.remove('pend'))}
+function commitPend(d=0){if(!pend)return;const {pc,t}=pend;clearPend();answerName((pc+d+12)%12,t)}
+document.addEventListener('keydown',e=>{
+  if(!onPlay||e.ctrlKey||e.metaKey||e.altKey)return;
+  const k=e.key;
+  if(k==='Escape'){$('#back').click();return}
+  if(k==='Enter'||k===' '){
+    if(Q&&Q.done||S.mode==='study'){e.preventDefault();if(Q&&Q.done)nextQ()}
+    else if(pend){e.preventDefault();commitPend()}
+    return;
+  }
+  if(S.mode!=='name'||!Q||Q.done)return;
+  const lk=k.toLowerCase();
+  if(pend&&(k==='#'||k==='+')){e.preventDefault();commitPend(1);return}
+  if(pend&&(lk==='b'||k==='-')){e.preventDefault();commitPend(-1);return}
+  if(!(lk in LET))return;
+  e.preventDefault();
+  if(pend)commitPend();
+  if(!Q||Q.done)return;
+  const pc=LET[lk],t=performance.now();
+  if(allowed().length<=7){answerName(pc,t);return}
+  pend={pc,t,tm:setTimeout(()=>commitPend(),600)};
+  const b=document.querySelector(`#pad button[data-pc="${pc}"]`);if(b)b.classList.add('pend');
+});
 
 let lastVert=isVert();
 window.addEventListener('resize',()=>{
