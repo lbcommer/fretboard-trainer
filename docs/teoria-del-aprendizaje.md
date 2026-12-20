@@ -91,7 +91,7 @@ El objetivo de la app es doble:
 **En la app:**
 - **Umbral que se endurece:** una respuesta correcta cuenta como «lenta» si supera un umbral que depende de lo bien que dominas esa posición (`slowFor()`). Es de 2,5 s mientras la posición está floja (dominio de 0,5 o menos) y baja en línea recta hasta 1,5 s al dominarla (0,95 o más). En Encontrar, si la nota está en varios trastes, se usa el umbral más exigente.
 - **Efecto:** un acierto lento cuenta como medio fallo para el dominio y no alarga el intervalo de repaso. Así una posición no llega a verde hasta que sale rápido.
-- **Visible:** cada respuesta muestra su tiempo. Un acierto lento aparece en ámbar como «Correcto, pero lento», con el objetivo de tiempo y una referencia (punto 14).
+- **Visible:** cada respuesta muestra su tiempo. Un acierto lento aparece en ámbar como «Correcto, pero lento», con el objetivo de tiempo, durante 1,5 s.
 
 **Limitación:** los umbrales (2,5 s y 1,5 s) son razonables, no ajustados con datos. En Encontrar, tocar en el móvil es más lento que pulsar una tecla, y el umbral es el mismo.
 
@@ -146,7 +146,7 @@ Cuando las nuevas están en pausa, el marcador de la sesión lo indica («nuevas
 
 **Principio:** lo que se conecta con conocimiento previo se recuerda mejor que un dato aislado (elaboración, memoria semántica). Muchos guitarristas aprenden el mástil a partir de unas pocas referencias seguras.
 
-**En la app:** tras un fallo o un acierto lento aparece una «Referencia» que relaciona la nota con algo ya conocido (`anchor()`). Las referencias son las cuerdas al aire y los trastes con marca 3, 5, 7 y 12:
+**En la app:** tras un fallo aparece una «Referencia» que relaciona la nota con algo ya conocido (`anchor()`). Las referencias son las cuerdas al aire y los trastes con marca 3, 5, 7 y 12:
 
 - **Cuerda al aire:** recuerda las notas al aire, de 6ª a 1ª.
 - **Traste 12:** es la cuerda al aire una octava más aguda.
