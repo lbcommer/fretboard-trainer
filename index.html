@@ -327,6 +327,39 @@ let toastT=null;
 function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('show');
   clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('show'),3500)}
 
+/* ---------- historial de respuestas (IndexedDB) ----------
+   Cada respuesta de Nombrar, Encontrar o Mixto se guarda como un registro, para
+   poder ajustar más adelante los parámetros del aprendizaje con datos reales:
+     t: fecha (ms) · k: 'n' (Nombrar) o 'f' (Encontrar) · mix: 1 si era modo Mixto
+     s: cuerda · f: traste preguntado (Nombrar) o tocado (Encontrar) · pc: nota pedida (0-11)
+     ok: 1/0 · ms: tiempo de respuesta · thr: umbral de «lento» que tenía
+   Si IndexedDB no está disponible, la app funciona igual sin historial. */
+const H={db:null,q:[],off:false};
+function hOpen(){
+  try{
+    const r=indexedDB.open('diapason',1);
+    r.onupgradeneeded=()=>{const os=r.result.createObjectStore('hist',{autoIncrement:true});os.createIndex('t','t')};
+    r.onsuccess=()=>{H.db=r.result;hFlush();hShow()};
+    r.onerror=()=>{H.off=true};
+  }catch(e){H.off=true}
+}
+function hAdd(rec){if(H.off)return;H.q.push(rec);hFlush()}
+function hFlush(){
+  if(!H.db||!H.q.length)return;
+  try{const os=H.db.transaction('hist','readwrite').objectStore('hist');H.q.splice(0).forEach(r=>os.add(r))}catch(e){}
+}
+function hClear(){H.q=[];if(!H.db)return;try{H.db.transaction('hist','readwrite').objectStore('hist').clear()}catch(e){}}
+// muestra en Opciones cuántas respuestas hay guardadas
+function hShow(){
+  const el=$('#histN');if(!el||!H.db)return;
+  try{const r=H.db.transaction('hist').objectStore('hist').count();
+    r.onsuccess=()=>{el.textContent=r.result?` · historial: ${r.result} ${r.result===1?'respuesta':'respuestas'}`:''}}catch(e){}
+}
+hOpen();
+// pide al navegador que no borre los datos de la app (Safari no siempre lo concede)
+let persistAsked=false;
+function askPersist(){if(persistAsked)return;persistAsked=true;try{navigator.storage?.persist?.().catch(()=>{})}catch(e){}}
+
 /* ---------- sonido ---------- */
 let AC=null;
 function audio(){try{if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(C)AC=new C()}if(AC&&AC.state==='suspended')AC.resume()}catch(e){}return AC}
@@ -459,19 +492,19 @@ function renderProg(){
     S.strings.forEach(s=>S.fr.forEach(f=>{const e=P[pk(s,f)];if(!e)return;
       if(isDue(e))due++;const m=mEff(e);if(m<.8)weak.push({s,f,m})}));
     weak.sort((a,b)=>a.m-b.m);
-    h+=`<p class="hint"><span class="sw" style="background:${HEAT.bad}"></span>Floja <span class="sw" style="background:${HEAT.mid}"></span>En progreso <span class="sw" style="background:${HEAT.ok}"></span>Dominada · ${seen} posiciones practicadas</p>`;
+    h+=`<p class="hint"><span class="sw" style="background:${HEAT.bad}"></span>Floja <span class="sw" style="background:${HEAT.mid}"></span>En progreso <span class="sw" style="background:${HEAT.ok}"></span>Dominada · ${seen} posiciones practicadas<span id="histN"></span></p>`;
     if(due)h+=`<p class="sess">Hoy toca repasar <b>${due}</b> ${due===1?'posición':'posiciones'} de tu selección: saldrán antes.</p>`;
     if(weak.length)h+=`<p class="hint">Más flojas: ${weak.slice(0,4).map(w=>`${w.s}ª traste ${w.f} (${name(pcAt(w.s,w.f))})`).join(', ')}</p>`;
     h+=`<button id="resetProg">Borrar progreso</button>`;
   }
-  $('#prog').innerHTML=h;
+  $('#prog').innerHTML=h;hShow();
 }
 $('#prog').addEventListener('click',e=>{
   const b=e.target.closest('#resetProg');if(!b)return;
   // confirmación en la propia página: hay que pulsar dos veces
   if(!b.dataset.sure){b.dataset.sure='1';b.textContent='¿Seguro? Pulsa otra vez para borrarlo todo';b.classList.add('sure');
     setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='Borrar progreso';b.classList.remove('sure')}},4000);return}
-  P={};lastSess=null;saveP();renderSetup();
+  P={};lastSess=null;saveP();hClear();renderSetup();
 });
 $('#setup').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||b.id==='resetProg')return;
@@ -501,6 +534,7 @@ const resetStats=()=>{stats={ok:0,tot:0,streak:0,best:0,ms:0,recent:[]}};
 const kind=()=>S.mode==='mix'?(Q&&Q.kind)||'name':S.mode;
 
 function start(){
+  askPersist();
   audio();resetStats();filterPc=null;lastTap=null;onPlay=true;retry=[];qn=0;pend=null;kinds=[];
   $('#setup').classList.add('hidden');$('#play').classList.remove('hidden');
   window.scrollTo(0,0);nextQ();drawDay();
@@ -558,6 +592,8 @@ function finish(ok,chosen,t1=performance.now()){
   Q.done=true;Q.ok=ok;Q.chosen=chosen;
   stats.tot++;stats.ms+=ms;
   stats.recent.push(ok);if(stats.recent.length>RECENT)stats.recent.shift();
+  hAdd({t:Date.now(),k:Q.kind==='name'?'n':'f',mix:S.mode==='mix'?1:0,s:Q.s,f:Q.kind==='name'?Q.f:Q.pick,
+    pc:Q.pc,ok:ok?1:0,ms:Math.round(ms),thr:Q.slow});
   if(addPractice(ms)){const st=streak();
     toast(`¡Objetivo de hoy cumplido! ${st===1?'Primer día de racha':`Racha: ${st} días seguidos`}`)}
   if(ok){stats.ok++;stats.streak++;stats.best=Math.max(stats.best,stats.streak)}else stats.streak=0;
