@@ -88,6 +88,16 @@ h1,h2,p{margin:0}
 .okc{color:var(--ok)}.badc{color:var(--bad)}
 #skip{background:var(--card2);border-radius:10px;padding:8px 12px;font-size:14px;white-space:nowrap}
 #boardwrap{overflow-x:auto;padding:8px 0}
+/* móvil apaisado: poca altura, se compacta la cabecera y el teclado de notas */
+@media (orientation:landscape) and (max-height:500px){
+  .hud{padding:4px 14px}
+  .prompt{margin-top:2px;min-height:40px}
+  .pt{font-size:17px}.big{font-size:21px}
+  #skip{padding:6px 10px}
+  #boardwrap{padding:4px 0}
+  #studyBar,#pad{padding-top:4px;padding-bottom:calc(6px + env(safe-area-inset-bottom))}
+  #pad button{height:42px}
+}
 #studyBar,#pad{max-width:1100px;margin:0 auto;padding:10px 14px}
 #studyBar{display:flex;flex-wrap:wrap;gap:6px}
 #studyBar button{background:var(--card2);border-radius:999px;padding:7px 12px;font-size:14px;color:var(--mut)}
@@ -102,6 +112,7 @@ svg.fb{display:block;margin:0 auto;touch-action:manipulation}
 .m circle{stroke:#0007;stroke-width:1.5}
 .m text{font-weight:700;font-size:13px;fill:#1a1208;pointer-events:none}
 .m.long text{font-size:11px}
+.fb.h .m text{font-size:15px}.fb.h .m.long text{font-size:12px}
 .m.nat circle{fill:#f4ead5}
 .m.acc circle{fill:#56687a}.m.acc text{fill:#fff}
 .m.faint{opacity:.2}
@@ -209,7 +220,7 @@ function play(s,f){
 
 /* ---------- mástil (SVG) ---------- */
 function renderBoard(el,o={}){
-  const vert=isVert(),N=o.toggles?22:Math.max(12,...S.fr),sp=vert?56:34,pad=vert?34:26,head=70;
+  const vert=isVert(),N=o.toggles?22:Math.max(12,...S.fr),sp=vert?56:34,pad=vert?34:26,head=vert?70:56;
   const cum=[0];for(let i=1;i<=N;i++)cum[i]=cum[i-1]+(1-0.015*i);
   const total=vert?42*cum[N]:880,k=total/cum[N];
   const wire=i=>head+cum[i]*k;
@@ -263,7 +274,7 @@ function renderBoard(el,o={}){
     h+=`<g class="ord ${o.focus===s?'tgt':''}" opacity="${on?1:.35}">`+circ(head-30,ac(s),13,'')+txt(head-30,ac(s),s+'ª','')+'</g>';
   });
   // marcadores
-  const r=vert?15:14;
+  const r=vert?15:16;
   (o.markers||[]).forEach(m=>{
     const lab=m.label,lg=lab.length>=3?' long':'';
     h+=`<g class="m ${m.cls}${lg}">`+circ(cen(m.f),ac(m.s),r,'')+txt(cen(m.f),ac(m.s),lab,'')+'</g>';
@@ -281,8 +292,10 @@ function renderBoard(el,o={}){
       h+=`<g class="hit" data-s="${s}" data-f="${f}">`+rect(a0,a1,ac(s)-sp/2,ac(s)+sp/2,'')+'</g>';
     }
   });
-  const sty=vert?'width:100%;max-width:400px':'width:100%;min-width:780px;max-width:1100px';
-  el.innerHTML=`<svg class="fb" viewBox="0 0 ${VW} ${VH}" style="${sty}" role="img" aria-label="Diapasón de guitarra eléctrica">${h}</svg>`;
+  // En horizontal el mástil se ajusta al ancho disponible (p. ej. un móvil apaisado).
+  // Solo el de Opciones, con 22 trastes y sus casillas, mantiene un ancho mínimo mayor.
+  const sty=vert?'width:100%;max-width:400px':`width:100%;min-width:${o.toggles?780:560}px;max-width:1100px`;
+  el.innerHTML=`<svg class="fb${vert?'':' h'}" viewBox="0 0 ${VW} ${VH}" style="${sty}" role="img" aria-label="Diapasón de guitarra eléctrica">${h}</svg>`;
 }
 
 /* ---------- ajustes ---------- */
