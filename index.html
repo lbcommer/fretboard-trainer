@@ -24,13 +24,11 @@ h1,h2,p{margin:0}
 #setup .sub{color:var(--mut);margin:2px 0 18px}
 #setup section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
 #setup h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin-bottom:10px;font-weight:600}
-.chips6{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
-.chip{background:var(--card2);border:2px solid transparent;border-radius:12px;padding:10px 0;display:flex;flex-direction:column;align-items:center;gap:2px;opacity:.55}
-.chip b{font-size:18px}.chip small{color:var(--mut);font-size:12px}
-.chip.on{opacity:1;border-color:var(--acc);background:#3a2c14}
-.chip.on small{color:#f3d9a0}
 .quick{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.seg small{opacity:.75;font-size:11px;margin-left:3px}
 .quick button,.seg button{background:var(--card2);border-radius:999px;padding:7px 14px;font-size:14px;color:var(--mut)}
+.hint{color:var(--mut);font-size:13px;margin:8px 0 4px}
+#start:disabled{opacity:.4;cursor:default}
 .modes{display:grid;gap:8px}
 @media(min-width:640px){.modes{grid-template-columns:repeat(3,1fr)}}
 .mode{background:var(--card2);border:2px solid transparent;border-radius:14px;padding:12px;text-align:left}
@@ -41,25 +39,14 @@ h1,h2,p{margin:0}
 .seg{display:flex;gap:4px;background:var(--card2);padding:3px;border-radius:999px}
 .seg button{background:none;padding:6px 12px}
 .seg button.on{background:var(--acc);color:#1a1208;font-weight:600}
-#preview{overflow-x:auto;margin-top:12px}
+#preview{overflow-x:auto;margin-top:14px}
 .primary{width:100%;background:var(--acc);color:#1a1208;font-weight:700;font-size:18px;padding:15px;border-radius:14px;margin:4px 0 24px}
 </style>
 <h1>Diapasón</h1>
 <p class="sub">Aprende las notas de la guitarra eléctrica</p>
 
 <section>
-<h2>1 · Cuerdas a practicar</h2>
-<div id="strChips" class="chips6"></div>
-<div class="quick">
-<button data-q="all">Todas</button>
-<button data-q="low">Graves (6ª-4ª)</button>
-<button data-q="high">Agudas (3ª-1ª)</button>
-</div>
-<div id="preview"></div>
-</section>
-
-<section>
-<h2>2 · Modo</h2>
+<h2>1 · Modo</h2>
 <div class="modes">
 <button class="mode" data-mode="name"><b>Nombrar</b><span>Te marco un punto del mástil y dices qué nota es.</span></button>
 <button class="mode" data-mode="find"><b>Encontrar</b><span>Te doy una nota y una cuerda; tócala en su traste.</span></button>
@@ -68,12 +55,15 @@ h1,h2,p{margin:0}
 </section>
 
 <section>
-<h2>3 · Opciones</h2>
-<div class="opt"><span>Trastes</span><div class="seg" data-opt="frets"><button data-val="12">12</button><button data-val="15">15</button><button data-val="22">22</button></div></div>
+<h2>2 · Opciones</h2>
 <div class="opt"><span>Notas</span><div class="seg" data-opt="acc"><button data-val="nat">Naturales</button><button data-val="sharp">Con ♯</button><button data-val="flat">Con ♭</button></div></div>
 <div class="opt"><span>Nombres</span><div class="seg" data-opt="lang"><button data-val="es">Do Re Mi</button><button data-val="en">C D E</button></div></div>
 <div class="opt"><span>Vista</span><div class="seg" data-opt="view"><button data-val="auto">Auto</button><button data-val="v">Vertical</button><button data-val="h">Horizontal</button></div></div>
 <div class="opt"><span>Sonido</span><div class="seg" data-opt="sound"><button data-val="1">Sí</button><button data-val="0">No</button></div></div>
+<div class="opt"><span>Cuerdas</span><div id="strChips" class="seg"></div></div>
+<div class="opt"><span>Trastes</span><div class="seg"><button data-fa="all">Todos</button><button data-fa="none">Ninguno</button></div></div>
+<p class="hint">Pulsa los números junto al mástil para incluir o quitar trastes. El 0 es la cuerda al aire.</p>
+<div id="preview"></div>
 </section>
 
 <button id="start" class="primary">Empezar</button>
@@ -120,6 +110,11 @@ svg.fb{display:block;margin:0 auto;touch-action:manipulation}
 .ord text{fill:#d6c8b0;font-weight:600;font-size:12px;pointer-events:none}
 .ord.tgt circle{stroke:var(--acc);stroke-width:2.5}
 .hit rect{fill:transparent;cursor:pointer}
+.ft{cursor:pointer}
+.ft circle{fill:var(--card2);stroke:#6b5a48;stroke-width:1.5}
+.ft text{fill:var(--mut);font-weight:600;font-size:11px;pointer-events:none}
+.ft.on circle{fill:var(--acc);stroke:var(--acc)}
+.ft.on text{fill:#1a1208}
 .hit:hover rect{fill:rgba(245,185,66,.16)}
 </style>
 <div class="hud">
@@ -144,14 +139,19 @@ const NAMES={
   en:{sharp:['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'],
       flat:['C','D♭','D','E♭','E','F','G♭','G','A♭','A','B♭','B']}
 };
-const DEF={strings:[1,2,3,4,5,6],mode:'name',frets:12,acc:'nat',lang:'en',view:'auto',sound:true};
+const DEF={strings:[1,2,3,4,5,6],mode:'name',fr:[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22],acc:'nat',lang:'en',view:'auto',sound:true};
 let S={...DEF};
 try{const j=JSON.parse(localStorage.getItem('diapason-v1')||'null');if(j)S={...DEF,...j}}catch(e){}
 if(!Array.isArray(S.strings)||!S.strings.length)S.strings=[...DEF.strings];
-if(![12,15,22].includes(S.frets))S.frets=12;
+S.fr=[...new Set((Array.isArray(S.fr)?S.fr:[]).map(Number).filter(f=>Number.isInteger(f)&&f>=0&&f<=22))].sort((a,b)=>a-b);if(!S.fr.length)S.fr=[...DEF.fr];
 const save=()=>{try{localStorage.setItem('diapason-v1',JSON.stringify(S))}catch(e){}};
 const name=pc=>NAMES[S.lang][S.acc==='flat'?'flat':'sharp'][pc];
-const allowed=()=>S.acc==='nat'?NATS:[0,1,2,3,4,5,6,7,8,9,10,11];
+const ALL=[0,1,2,3,4,5,6,7,8,9,10,11];
+function allowed(){
+  if(S.acc!=='nat')return ALL;
+  for(const s of S.strings)for(const f of S.fr)if(NATS.includes(pcAt(s,f)))return NATS;
+  return ALL; // sin naturales en esos trastes: se usan todas
+}
 const isVert=()=>S.view==='v'?true:S.view==='h'?false:document.documentElement.clientWidth<720;
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const pcAt=(s,f)=>(OPEN[s]+f)%12;
@@ -178,7 +178,7 @@ function play(s,f){
 
 /* ---------- mástil (SVG) ---------- */
 function renderBoard(el,o={}){
-  const vert=isVert(),N=S.frets,sp=vert?56:34,pad=vert?34:26,head=70;
+  const vert=isVert(),N=o.toggles?22:Math.max(12,...S.fr),sp=vert?56:34,pad=vert?34:26,head=70;
   const cum=[0];for(let i=1;i<=N;i++)cum[i]=cum[i-1]+(1-0.015*i);
   const total=vert?42*cum[N]:880,k=total/cum[N];
   const wire=i=>head+cum[i]*k;
@@ -204,7 +204,7 @@ function renderBoard(el,o={}){
     if(f>N)return;const a=cen(f);
     if(f===12){h+=circ(a,pad+1.5*sp,vert?7:6,'fill="#efe7d4" opacity=".85"')+circ(a,pad+3.5*sp,vert?7:6,'fill="#efe7d4" opacity=".85"')}
     else h+=circ(a,cMid,vert?7:6,'fill="#efe7d4" opacity=".85"');
-    h+=txt(a,bE+(vert?18:16),f,'fill="#a89c8c" font-size="12"');
+    if(!o.toggles)h+=txt(a,bE+(vert?18:16),f,'fill="#a89c8c" font-size="12"');
   });
   // trastes y cejuela
   for(let i=1;i<=N;i++)h+=line(wire(i),bS,wire(i),bE,'stroke="#cfd2d6" stroke-width="2.4"');
@@ -218,6 +218,8 @@ function renderBoard(el,o={}){
     if(s>=4)h+=line(a0,ac(s),a1,ac(s),`stroke="#e8ebef" stroke-width="${W[s]}" stroke-dasharray="1.2 1.8" opacity=".6"`);
     h+='</g>';
   }
+  // trastes no incluidos
+  for(let f=1;f<=N;f++)if(!S.fr.includes(f))h+=rect(wire(f-1),wire(f),bS,bE,'fill="rgba(12,8,5,.62)" pointer-events="none"');
   // círculos de cuerda al aire (ordinales)
   (o.ordFor||[]).forEach(s=>{
     const on=o.focus?s===o.focus:S.strings.includes(s);
@@ -229,9 +231,15 @@ function renderBoard(el,o={}){
     const lab=m.label,lg=lab.length>=3?' long':'';
     h+=`<g class="m ${m.cls}${lg}">`+circ(cen(m.f),ac(m.s),r,'')+txt(cen(m.f),ac(m.s),lab,'')+'</g>';
   });
+  // casillas de traste (ajustes), alineadas con cada traste
+  if(o.toggles)for(let f=0;f<=N;f++){
+    const a=cen(f),c=bE+(vert?18:16),on=S.fr.includes(f);
+    const a0=f===0?12:wire(f-1)+1,a1=f===0?head-5:wire(f);
+    h+=`<g class="ft ${on?'on':''}" data-f="${f}" role="button" aria-label="Traste ${f}" aria-pressed="${on}">`+rect(a0,a1,bE+2,bE+(vert?32:30),'fill="transparent"')+circ(a,c,vert?11:10,'')+txt(a,c,f,'')+'</g>';
+  }
   // zonas pulsables
   (o.hitStrings||[]).forEach(s=>{
-    for(let f=0;f<=N;f++){
+    for(const f of S.fr){
       const a0=f===0?12:wire(f-1)+1,a1=f===0?head-5:wire(f);
       h+=`<g class="hit" data-s="${s}" data-f="${f}">`+rect(a0,a1,ac(s)-sp/2,ac(s)+sp/2,'')+'</g>';
     }
@@ -242,25 +250,33 @@ function renderBoard(el,o={}){
 
 /* ---------- ajustes ---------- */
 function renderSetup(){
-  $('#strChips').innerHTML=[6,5,4,3,2,1].map(s=>`<button class="chip ${S.strings.includes(s)?'on':''}" data-s="${s}"><b>${s}ª</b><small>${name(OPEN[s])}</small></button>`).join('');
+  $('#strChips').innerHTML=[6,5,4,3,2,1].map(s=>`<button class="${S.strings.includes(s)?'on':''}" data-s="${s}" aria-pressed="${S.strings.includes(s)}">${s}ª<small>${name(OPEN[s])}</small></button>`).join('');
   document.querySelectorAll('#setup .mode').forEach(b=>b.classList.toggle('on',b.dataset.mode===S.mode));
-  document.querySelectorAll('#setup .seg').forEach(sg=>{
+  document.querySelectorAll('#setup .seg[data-opt]').forEach(sg=>{
     const cur=sg.dataset.opt==='sound'?(S.sound?'1':'0'):String(S[sg.dataset.opt]);
     sg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.val===cur));
   });
-  renderBoard($('#preview'),{ordFor:[1,2,3,4,5,6]});
+  $('#start').disabled=!S.fr.length;
+  renderBoard($('#preview'),{ordFor:[1,2,3,4,5,6],toggles:true});
 }
 $('#setup').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
-  if(b.id==='start'){start();return}
+  if(b.id==='start'){if(S.fr.length)start();return}
   if(b.dataset.s){const s=+b.dataset.s,i=S.strings.indexOf(s);
     if(i>=0){if(S.strings.length>1)S.strings.splice(i,1)}else S.strings.push(s);
     S.strings.sort((x,y)=>x-y)}
-  else if(b.dataset.q){S.strings=b.dataset.q==='all'?[1,2,3,4,5,6]:b.dataset.q==='low'?[4,5,6]:[1,2,3]}
+  else if(b.dataset.fa){S.fr=b.dataset.fa==='all'?Array.from({length:23},(_,i)=>i):[]}
   else if(b.dataset.mode){S.mode=b.dataset.mode}
   else if(b.closest('.seg')){const o=b.closest('.seg').dataset.opt,v=b.dataset.val;
-    S[o]=o==='frets'?+v:o==='sound'?v==='1':v;if(o==='sound'&&S.sound)audio()}
+    S[o]=o==='sound'?v==='1':v;if(o==='sound'&&S.sound)audio()}
   save();renderSetup();
+});
+
+$('#preview').addEventListener('click',e=>{
+  const t=e.target.closest('.ft');if(!t)return;
+  const f=+t.dataset.f,i=S.fr.indexOf(f);
+  if(i>=0)S.fr.splice(i,1);else S.fr.push(f);
+  S.fr.sort((x,y)=>x-y);save();renderSetup();
 });
 
 /* ---------- práctica ---------- */
@@ -280,19 +296,20 @@ $('#back').addEventListener('click',()=>{
 function nextQ(){
   clearTimeout(timer);
   if(S.mode==='study'){Q=null;draw();return}
-  const al=allowed(),prev=Q;let q=null;
-  for(let t=0;t<200;t++){
-    const s=pick(S.strings);
-    if(S.mode==='name'){
-      const f=Math.floor(Math.random()*(S.frets+1)),pc=pcAt(s,f);
-      if(!al.includes(pc))continue;
-      if(prev&&prev.s===s&&prev.f===f&&t<150)continue;
-      q={s,f,pc};break;
-    }else{
-      const pc=pick(al);
-      if(prev&&prev.s===s&&prev.pc===pc&&t<150)continue;
-      q={s,pc};break;
-    }
+  const al=allowed(),prev=Q,cands=[];
+  S.strings.forEach(s=>{for(const f of S.fr){const pc=pcAt(s,f);if(al.includes(pc))cands.push({s,f,pc})}});
+  let q=null;
+  if(S.mode==='name'){
+    for(let t=0;t<60&&!q;t++){const c=pick(cands);
+      if(prev&&prev.s===c.s&&prev.f===c.f&&cands.length>1)continue;
+      q={s:c.s,f:c.f,pc:c.pc}}
+    if(!q){const c=pick(cands);q={s:c.s,f:c.f,pc:c.pc}}
+  }else{
+    const sp=[];cands.forEach(c=>{if(!sp.some(x=>x.s===c.s&&x.pc===c.pc))sp.push({s:c.s,pc:c.pc})});
+    for(let t=0;t<60&&!q;t++){const c=pick(sp);
+      if(prev&&prev.s===c.s&&prev.pc===c.pc&&sp.length>1)continue;
+      q={s:c.s,pc:c.pc}}
+    if(!q){const c=pick(sp);q={s:c.s,pc:c.pc}}
   }
   q.t0=performance.now();q.done=false;Q=q;draw();
 }
@@ -311,7 +328,7 @@ function answerFind(f){
   if(!ok){const c=fretsOf(Q.s,Q.pc)[0];setTimeout(()=>{if(onPlay)play(Q.s,c)},550)}
   finish(ok);
 }
-const fretsOf=(s,pc)=>{const r=[];for(let f=0;f<=S.frets;f++)if(pcAt(s,f)===pc)r.push(f);return r};
+const fretsOf=(s,pc)=>{const r=[];for(const f of S.fr)if(pcAt(s,f)===pc)r.push(f);return r};
 
 function draw(){
   // estadísticas y cuerdas
@@ -325,7 +342,7 @@ function draw(){
   }else if(!Q.done){
     p=S.mode==='name'
       ?`<div><div class="pt">¿Qué nota es?</div><div class="ps">Cuerda ${Q.s}ª, el punto marcado</div></div>`
-      :`<div><div class="pt">Encuentra <span class="big">${name(Q.pc)}</span> en la ${Q.s}ª</div><div class="ps">Cuerda al aire: toca el círculo de la cabeza</div></div>`;
+      :`<div><div class="pt">Encuentra <span class="big">${name(Q.pc)}</span> en la ${Q.s}ª</div><div class="ps">${S.fr.includes(0)?'Cuerda al aire: toca el círculo de la cabeza':'Toca el traste en la cuerda marcada'}</div></div>`;
   }else{
     const where=S.mode==='name'?`cuerda ${Q.s}ª, traste ${Q.f}`:`cuerda ${Q.s}ª, traste ${fretsOf(Q.s,Q.pc).join(' o ')}`;
     p=`<div><div class="pt ${Q.ok?'okc':'badc'}">${Q.ok?'¡Correcto!':'Era'} ${name(Q.pc)}</div><div class="ps">${where}</div></div><button id="skip">Siguiente ›</button>`;
@@ -337,7 +354,7 @@ function draw(){
 function drawBoard(){
   const markers=[];let o={};
   if(S.mode==='study'){
-    S.strings.forEach(s=>{for(let f=0;f<=S.frets;f++){
+    S.strings.forEach(s=>{for(const f of S.fr){
       const pc=pcAt(s,f);if(!allowed().includes(pc))continue;
       let cls=NATS.includes(pc)?'nat':'acc';
       if(filterPc!==null)cls+=pc===filterPc?' hot':' faint';
