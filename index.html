@@ -570,7 +570,8 @@ function finish(ok,chosen,t1=performance.now()){
   if(!ok)retry.push({kind:Q.kind,s:Q.s,f:Q.f,pc:Q.pc,due:qn+2+(Math.random()<.5?1:0)});
   draw();drawDay();
   // tras un fallo no se avanza solo: hay que dar la respuesta correcta (corrección activa)
-  if(ok)timer=setTimeout(nextQ,400);
+  // acierto rápido: siguiente enseguida; acierto lento: tiempo para leer la referencia
+  if(ok)timer=setTimeout(nextQ,Q.slowAns?2500:400);
 }
 // esperando a que se corrija un fallo
 const fixing=()=>!!(Q&&Q.done&&!Q.ok&&!Q.fixed);
@@ -627,7 +628,8 @@ function draw(){
   let p='';
   if(S.mode==='study'){
     p=`<div><div class="pt">Toca una nota para oírla</div><div class="ps">Filtra una nota abajo para verla en todas tus cuerdas</div></div>`;
-  }else if(!Q.done){
+  }else if(!Q.done||(Q.ok&&!Q.slowAns)){
+    // pregunta en curso, o acierto rápido: no se muestra mensaje (basta el verde en el mástil)
     p=kind()==='name'
       ?`<div><div class="pt">¿Qué nota es?</div><div class="ps">Cuerda ${Q.s}ª, el punto marcado${KB?` · teclado: C D E F G A B${allowed().length>7?' (después # o b)':''}`:''}</div></div>`
       :`<div><div class="pt">Encuentra <span class="big">${name(Q.pc)}</span> en la ${Q.s}ª</div><div class="ps">Toca el traste en la cuerda marcada; para la cuerda al aire, el círculo de la cabeza</div></div>`;
