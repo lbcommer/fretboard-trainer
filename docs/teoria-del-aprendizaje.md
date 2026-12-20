@@ -17,17 +17,17 @@ El objetivo de la app es doble:
 | Repaso a corto plazo de los fallos | Aplicado | Cola `retry` |
 | Repetición espaciada entre días y curva del olvido | Aplicado | `rec()`, `ret()`, `isDue()` |
 | Práctica adaptativa: insistir en lo flojo | Aplicado | `weight()`, `wpick()` |
-| Fluidez: la velocidad también cuenta | Aplicado en parte | `score()`, umbral fijo |
+| Fluidez: la velocidad también cuenta | Aplicado | `score()`, `slowFor()` |
 | Codificación múltiple: vista, nombre y sonido | Aplicado | `play()`, marcadores |
 | Progreso visible (metacognición) | Aplicado | Mapa de calor, resumen |
 | Práctica intercalada | Aplicado | Cuerdas, trastes y tipos de pregunta mezclados |
 | Más intentos por minuto | Aplicado | Teclado, espera de 400 ms |
 | Dificultad en torno al 85 % de aciertos | Aplicado | `newWeight()` |
 | Práctica en los dos sentidos, mezclada | Aplicado | Modo Mixto, `kind()` |
-| Umbral de velocidad que se endurece | Pendiente | |
-| Anclas y elaboración en la corrección | Pendiente | |
+| Anclas y elaboración en la corrección | Aplicado | `anchor()` |
 | Sesiones cortas y diarias | Pendiente | |
 | Transferencia al instrumento real | Pendiente | |
+| Ajustar los parámetros con datos | Pendiente | |
 
 ## Lo que ya aplicamos
 
@@ -69,7 +69,7 @@ El objetivo de la app es doble:
 - **Prioridad:** las posiciones a las que ya les toca repaso pesan más al elegir pregunta, así que salen antes.
 - **Visible en Opciones:** el mapa de calor muestra el dominio actual, no el histórico, y aparece «Hoy toca repasar N posiciones».
 
-**Limitación:** el factor de 2,5, el 90 % y los 180 días son valores razonables, no ajustados con datos de usuarios. Ver el pendiente 5.
+**Limitación:** el factor de 2,5, el 90 % y los 180 días son valores razonables, no ajustados con datos de usuarios. Ver el pendiente 3.
 
 ### 6. Práctica adaptativa: insistir en lo flojo
 
@@ -84,13 +84,16 @@ El objetivo de la app es doble:
 | Floja | hasta 3,2 |
 | Le toca repaso | +1,5 |
 
-### 7. Fluidez: la velocidad también cuenta (en parte)
+### 7. Fluidez: la velocidad también cuenta
 
-**Principio:** para tocar hace falta que la nota salga sin pensar (automatismo). Acertar deduciendo («Mi, Fa, Fa♯, Sol…») todavía no es saberla.
+**Principio:** para tocar hace falta que la nota salga sin pensar (automatismo). Acertar deduciendo («Mi, Fa, Fa♯, Sol…») todavía no es saberla. El entrenamiento de fluidez (por ejemplo, Precision Teaching) busca primero la exactitud y luego la velocidad.
 
-**En la app:** un acierto en más de 2,5 s cuenta como medio fallo para el dominio (`score()`) y no alarga el intervalo de repaso.
+**En la app:**
+- **Umbral que se endurece:** una respuesta correcta cuenta como «lenta» si supera un umbral que depende de lo bien que dominas esa posición (`slowFor()`). Es de 2,5 s mientras la posición está floja (dominio de 0,5 o menos) y baja en línea recta hasta 1,5 s al dominarla (0,95 o más). En Encontrar, si la nota está en varios trastes, se usa el umbral más exigente.
+- **Efecto:** un acierto lento cuenta como medio fallo para el dominio y no alarga el intervalo de repaso. Así una posición no llega a verde hasta que sale rápido.
+- **Visible:** cada respuesta muestra su tiempo. Un acierto lento aparece en ámbar como «Correcto, pero lento», con el objetivo de tiempo y una referencia (punto 14).
 
-**Falta:** el umbral es fijo. Ver el pendiente 1.
+**Limitación:** los umbrales (2,5 s y 1,5 s) son razonables, no ajustados con datos. En Encontrar, tocar en el móvil es más lento que pulsar una tecla, y el umbral es el mismo.
 
 ### 8. Codificación múltiple: vista, nombre y sonido
 
@@ -139,29 +142,31 @@ Cuando las nuevas están en pausa, el marcador de la sesión lo indica («nuevas
 
 **En la app:** el modo Mixto alterna al azar preguntas de Nombrar y de Encontrar, sin más de dos seguidas del mismo tipo. Un fallo se repite con su mismo tipo de pregunta cuando la alternancia lo permite. Las dos direcciones comparten el mismo progreso por posición.
 
+### 14. Anclas y elaboración en la corrección
+
+**Principio:** lo que se conecta con conocimiento previo se recuerda mejor que un dato aislado (elaboración, memoria semántica). Muchos guitarristas aprenden el mástil a partir de unas pocas referencias seguras.
+
+**En la app:** tras un fallo o un acierto lento aparece una «Referencia» que relaciona la nota con algo ya conocido (`anchor()`). Las referencias son las cuerdas al aire y los trastes con marca 3, 5, 7 y 12:
+
+- **Cuerda al aire:** recuerda las notas al aire, de 6ª a 1ª.
+- **Traste 12:** es la cuerda al aire una octava más aguda.
+- **Trastes 13 a 22:** igual que el traste menos 12, una octava más aguda, más la referencia de ese traste.
+- **Si la nota coincide con otra cuerda al aire,** lo dice: «es la misma nota que la 5ª al aire».
+- **Siempre:** la distancia (1 o 2 trastes) a la referencia más cercana de esa cuerda, con su nota: «2 trastes antes del traste 7 (B)». Si el paso es entre E y F o entre B y C, recuerda que ahí no hay nota intermedia.
+
+**Limitación:** la distancia a la referencia solo ayuda si ya conoces la nota de esa referencia. Lo natural es aprender primero las cuerdas al aire y los trastes 5, 7 y 12.
+
 ## Lo que queda pendiente
 
 Ordenado por la relación entre impacto esperado y esfuerzo.
 
-### 1. Umbral de velocidad que se endurece
-
-**Principio:** el entrenamiento de fluidez (por ejemplo, Precision Teaching) primero busca la exactitud y luego la velocidad, hasta que la respuesta es automática.
-
-**Idea:** que el umbral de «respuesta lenta» baje a medida que se domina una posición, de 2,5 s hacia 1,5 s. Mostrar el tiempo de cada respuesta junto al acierto.
-
-### 2. Anclas y elaboración en la corrección
-
-**Principio:** lo que se conecta con conocimiento previo se recuerda mejor que un dato aislado (elaboración, memoria semántica).
-
-**Idea:** al fallar, relacionar la respuesta con una referencia conocida: «Traste 7 de la 5ª = Mi: la misma nota que la 6ª al aire, una octava más aguda» o «2 trastes por encima del Re del traste 5». Más adelante, un modo de octavas que enseñe las formas de octava del mástil.
-
-### 3. Sesiones cortas y diarias
+### 1. Sesiones cortas y diarias
 
 **Principio:** la práctica distribuida rinde más que la concentrada, y el sueño consolida lo practicado. Diez minutos al día superan a una hora a la semana.
 
 **Idea:** un objetivo diario pequeño (por ejemplo, 5 minutos o terminar los repasos del día) y una racha de días seguidos. Encaja con la repetición espaciada, que ya sabe qué toca repasar hoy.
 
-### 4. Transferencia al instrumento real
+### 2. Transferencia al instrumento real
 
 **Principio:** el aprendizaje se transfiere mejor cuanto más se parece la práctica a la situación real (procesamiento apropiado para la transferencia).
 
@@ -169,8 +174,8 @@ Ordenado por la relación entre impacto esperado y esfuerzo.
 
 **Coste:** alto. Además, el micrófono no funciona en la vista previa de Claude, solo al abrir la app directamente.
 
-### 5. Ajustar los parámetros con datos
+### 3. Ajustar los parámetros con datos
 
 **Principio:** algoritmos modernos como FSRS ajustan los intervalos a la memoria de cada persona a partir de su historial.
 
-**Idea:** guardar el historial de repasos (fecha, posición y resultado) y, más adelante, ajustar el factor de crecimiento, la retención objetivo y el peso de las respuestas lentas. Por ahora los valores son razonables, no ajustados.
+**Idea:** guardar el historial de repasos (fecha, posición y resultado) y, más adelante, ajustar el factor de crecimiento, la retención objetivo y el peso de las respuestas lentas. Por ahora los valores son razonables, no ajustados. Conviene ajustar también los umbrales de velocidad y los de la regla del 85 %.

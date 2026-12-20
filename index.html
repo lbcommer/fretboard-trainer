@@ -90,7 +90,8 @@ h1,h2,p{margin:0}
 .prompt{max-width:1100px;margin:6px auto 0;min-height:52px;display:flex;align-items:center;justify-content:space-between;gap:10px}
 .pt{font-size:20px;font-weight:700}.ps{color:var(--mut);font-size:13px}
 .big{color:var(--acc);font-size:26px}
-.okc{color:var(--ok)}.badc{color:var(--bad)}
+.okc{color:var(--ok)}.badc{color:var(--bad)}.midc{color:var(--acc)}
+.anc{font-size:13px;color:var(--tx);margin-top:2px}.anc::before{content:"Referencia: ";color:var(--acc);font-weight:600}
 #skip{background:var(--card2);border-radius:10px;padding:8px 12px;font-size:14px;white-space:nowrap}
 #boardwrap{overflow-x:auto;padding:8px 0}
 /* móvil apaisado: poca altura, se compacta la cabecera y el teclado de notas */
@@ -101,7 +102,8 @@ h1,h2,p{margin:0}
   #skip{padding:6px 10px}
   #boardwrap{padding:4px 0}
   #studyBar,#pad{padding-top:4px;padding-bottom:calc(6px + env(safe-area-inset-bottom))}
-  #pad button{height:42px}
+  #pad button{height:42px;font-size:15px;padding:0}
+  #pad{gap:4px}
 }
 #studyBar,#pad{max-width:1100px;margin:0 auto;padding:10px 14px}
 #studyBar{display:flex;flex-wrap:wrap;gap:6px}
@@ -192,7 +194,7 @@ const pcAt=(s,f)=>(OPEN[s]+f)%12;
 //       vuelve a 1 con un fallo. Repetir aciertos el mismo día no alarga el intervalo.
 // El dominio efectivo baja con el tiempo (curva del olvido): al cumplirse el
 // intervalo queda en el 90 %, y sigue bajando si no se repasa.
-const SLOW=2500,PKEY='diapason-prog-v1',DAY=864e5;
+const PKEY='diapason-prog-v1',DAY=864e5;
 let P={};
 try{const j=JSON.parse(localStorage.getItem(PKEY)||'{}');if(j&&typeof j==='object')P=j}catch(e){}
 const saveP=()=>{try{localStorage.setItem(PKEY,JSON.stringify(P))}catch(e){}};
@@ -210,7 +212,13 @@ function rec(s,f,q){
 const ret=e=>e.last&&e.iv?Math.pow(.9,(Date.now()-e.last)/DAY/e.iv):1;
 const mEff=e=>e.m*ret(e);
 const isDue=e=>!!(e&&e.last&&e.iv&&Date.now()>=e.last+e.iv*DAY);
-const score=(ok,ms)=>ok?(ms<=SLOW?1:.5):0;
+// Umbral de «respuesta lenta» que se endurece con el dominio (automatismo):
+// 2,5 s mientras la posición está floja (m ≤ 0,5) y baja hasta 1,5 s al dominarla (m ≥ 0,95).
+const SLOW_MAX=2500,SLOW_MIN=1500;
+const slowFor=e=>{const m=e?mEff(e):0;
+  return Math.round(SLOW_MAX-(SLOW_MAX-SLOW_MIN)*Math.min(1,Math.max(0,(m-.5)/.45)))};
+const score=(ok,ms,slow)=>ok?(ms<=slow?1:.5):0;
+const secs=ms=>(ms/1000).toFixed(1).replace('.',',');
 // peso de una posición al elegir pregunta: dominada ≈ 0,3, floja hasta 3,2,
 // +1,5 si ya le toca repaso; las nuevas pesan lo que diga newWeight()
 const weight=(s,f)=>{const e=P[pk(s,f)];return e?.2+3*(1-mEff(e))+(isDue(e)?1.5:0):NEWW};
@@ -356,7 +364,7 @@ function renderSetup(){
 function renderProg(){
   let h='';
   if(lastSess){
-    const avg=(lastSess.ms/lastSess.tot/1000).toFixed(1);
+    const avg=secs(lastSess.ms/lastSess.tot);
     h+=`<p class="sess">Última sesión: <b>${lastSess.ok}/${lastSess.tot}</b> aciertos · media ${avg} s · mejor racha ${lastSess.best}</p>`;
   }
   const seen=Object.keys(P).length;
@@ -455,6 +463,8 @@ function nextQ(){
       q={s:c.s,pc:c.pc}}
     if(!q){const c=pick(sp);q={s:c.s,pc:c.pc}}
   }
+  // umbral de velocidad de esta pregunta: el más exigente de sus posiciones
+  q.slow=k==='name'?slowFor(P[pk(q.s,q.f)]):Math.min(...fretsOf(q.s,q.pc).map(f=>slowFor(P[pk(q.s,f)])));
   q.kind=k;q.t0=performance.now();q.done=false;Q=q;draw();
 }
 
@@ -465,7 +475,7 @@ function finish(ok,chosen,t1=performance.now()){
   stats.recent.push(ok);if(stats.recent.length>RECENT)stats.recent.shift();
   if(ok){stats.ok++;stats.streak++;stats.best=Math.max(stats.best,stats.streak)}else stats.streak=0;
   // guarda el dominio de la posición
-  const q=score(ok,ms);
+  const q=score(ok,ms,Q.slow);Q.ms=ms;Q.slowAns=ok&&ms>Q.slow;
   if(kind()==='name')rec(Q.s,Q.f,q);
   else if(ok)rec(Q.s,Q.pick,q);
   else fretsOf(Q.s,Q.pc).forEach(f=>rec(Q.s,f,0));
@@ -491,6 +501,31 @@ function answerFind(f){
   if(!ok){const c=fretsOf(Q.s,Q.pc)[0];setTimeout(()=>{if(onPlay)play(Q.s,c)},550)}
   finish(ok);
 }
+/* ---------- anclas: relacionar la nota con referencias conocidas ----------
+   Referencias: las cuerdas al aire y los trastes con marca 3, 5, 7 y 12.
+   - traste 0: las notas de las cuerdas al aire
+   - traste 12: la cuerda al aire una octava más aguda
+   - traste > 12: el mismo traste menos 12, una octava más aguda
+   - si coincide con la nota de otra cuerda al aire, se dice
+   - y siempre, su distancia (1 o 2 trastes) a la referencia más cercana de su cuerda,
+     avisando de que entre E-F y B-C no hay nota intermedia */
+function anchor(s,f){
+  const pc=pcAt(s,f);
+  if(f===0)return `cuerdas al aire, de 6ª a 1ª: ${[6,5,4,3,2,1].map(t=>name(OPEN[t])).join(' ')}`;
+  if(f===12)return `el traste 12 es la cuerda al aire (${name(pc)}) una octava más aguda`;
+  if(f>12)return `igual que el traste ${f-12}, una octava más aguda. ${anchor(s,f-12).replace(/^./,c=>c.toUpperCase())}`;
+  const out=[];
+  const ts=[6,5,4,3,2,1].filter(t=>t!==s&&OPEN[t]===pc);
+  if(ts.length)out.push(`es la misma nota que la ${ts.map(t=>t+'ª').join(' y la ')} al aire`);
+  const a=[5,7,12,3,0].filter(x=>x!==f).reduce((b,x)=>Math.abs(x-f)<Math.abs(b-f)?x:b);
+  const d=f-a,n=Math.abs(d);
+  let t=`${n} ${n===1?'traste':'trastes'} ${d>0?'después':'antes'} ${a===0?'de la cuerda al aire':'del traste '+a} (${name(pcAt(s,a))})`;
+  const pair=[pcAt(s,a),pc].sort((x,y)=>x-y).join();
+  if(n===1&&(pair==='4,5'||pair==='0,11'))t+=`: entre ${name(4)} y ${name(5)}, y entre ${name(11)} y ${name(0)}, no hay nota intermedia`;
+  out.push(t);
+  return out.join('; ');
+}
+
 // En Encontrar la cuerda al aire siempre vale, aunque el 0 no esté en el rango
 const findFrets=()=>[...new Set([0,...S.fr])].sort((a,b)=>a-b);
 const fretsOf=(s,pc)=>findFrets().filter(f=>pcAt(s,f)===pc);
@@ -498,7 +533,7 @@ const fretTxt=fs=>fs.map(f=>f===0?'al aire':'traste '+f).join(' o ');
 
 function draw(){
   // estadísticas y cuerdas
-  const avg=stats.tot?(stats.ms/stats.tot/1000).toFixed(1)+' s':'–';
+  const avg=stats.tot?secs(stats.ms/stats.tot)+' s':'–';
   $('#stats').textContent=S.mode==='study'?'Modo estudio':`✓ ${stats.ok}/${stats.tot} · 🔥 ${stats.streak} · ⏱ ${avg}${NEWW===0?' · nuevas en pausa':''}`;
   $('#stats').title=NEWW===0?'Vas por debajo del 75 % de aciertos: no entran posiciones nuevas hasta que consolides las que ya practicas':'';
   // mensaje
@@ -512,7 +547,13 @@ function draw(){
   }else{
     const where=kind()==='name'?`cuerda ${Q.s}ª, traste ${Q.f}`:`cuerda ${Q.s}ª, ${fretTxt(fretsOf(Q.s,Q.pc))}`;
     const todo=fixing()?` · <b class="fixme">${kind()==='name'?`pulsa ${name(Q.pc)} para seguir`:'tócala en la cuerda para seguir'}</b>`:'';
-    p=`<div><div class="pt ${Q.ok?'okc':'badc'}">${Q.ok?'¡Correcto!':'Era'} ${name(Q.pc)}</div><div class="ps">${where}${todo}</div></div>${fixing()?'':'<button id="skip">Siguiente ›</button>'}`;
+    const head=!Q.ok?'Era':Q.slowAns?'Correcto, pero lento:':'¡Correcto!';
+    const cls=!Q.ok?'badc':Q.slowAns?'midc':'okc';
+    const time=Q.ok?` · ${secs(Q.ms)} s${Q.slowAns?` (objetivo: ${secs(Q.slow)} s)`:''}`:'';
+    // referencia para fallos y aciertos lentos: relaciona la nota con algo ya conocido
+    const af=kind()==='name'?Q.f:(fretsOf(Q.s,Q.pc).find(f=>f>0)??0);
+    const anc=!Q.ok||Q.slowAns?`<div class="anc">${anchor(Q.s,af)}</div>`:'';
+    p=`<div><div class="pt ${cls}">${head} ${name(Q.pc)}</div><div class="ps">${where}${time}${todo}</div>${anc}</div>${fixing()?'':'<button id="skip">Siguiente ›</button>'}`;
   }
   $('#prompt').innerHTML=p;
   drawBoard();drawBars();
@@ -554,7 +595,9 @@ function drawBars(){
   }
   if(S.mode!=='study'&&kind()==='name'){
     const al=allowed();
-    pd.style.gridTemplateColumns=`repeat(${al.length===7?7:6},1fr)`;
+    // en móvil apaisado (poca altura) todas las notas en una fila, para no tapar el mástil
+    const cols=al.length===7||SHORT.matches?al.length:6;
+    pd.style.gridTemplateColumns=`repeat(${cols},minmax(0,1fr))`;
     pd.innerHTML=al.map(pc=>{
       let c='';
       if(Q.done){if(pc===Q.pc)c='ok';else if(pc===Q.chosen)c='bad'}
@@ -606,6 +649,8 @@ document.addEventListener('keydown',e=>{
   const b=document.querySelector(`#pad button[data-pc="${pc}"]`);if(b)b.classList.add('pend');
 });
 
+const SHORT=matchMedia('(orientation:landscape) and (max-height:500px)');
+SHORT.addEventListener?.('change',()=>{if(onPlay)drawBars()});
 let lastVert=isVert();
 window.addEventListener('resize',()=>{
   if(isVert()===lastVert)return;lastVert=isVert();
