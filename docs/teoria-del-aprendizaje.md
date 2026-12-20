@@ -185,4 +185,6 @@ Ordenado por la relación entre impacto esperado y esfuerzo.
 
 **Principio:** algoritmos modernos como FSRS ajustan los intervalos a la memoria de cada persona a partir de su historial.
 
-**Idea:** guardar el historial de repasos (fecha, posición y resultado) y, más adelante, ajustar el factor de crecimiento, la retención objetivo y el peso de las respuestas lentas. Por ahora los valores son razonables, no ajustados. Conviene ajustar también los umbrales de velocidad y los de la regla del 85 %.
+**Hecho ya:** cada respuesta se guarda en un historial en IndexedDB: fecha, tipo de pregunta, cuerda, traste, nota, acierto, tiempo y umbral de «lento» que tenía.
+
+**Idea:** cuando haya unas semanas de datos, ajustar el factor de crecimiento, la retención objetivo y el peso de las respuestas lentas. Por ahora los valores son razonables, no ajustados. Conviene ajustar también los umbrales de velocidad y los de la regla del 85 %.

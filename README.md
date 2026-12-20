@@ -12,7 +12,14 @@ Herramienta web de una sola página para aprender las notas del diapasón de la 
 - **Dificultad dosificada (regla del 85 %):** si aciertas mucho entran posiciones nuevas; si fallas más de un 25 %, se pausan hasta que consolides las que ya practicas.
 - **Mapa de calor:** en Opciones, cada casilla se colorea en rojo, ámbar o verde según tu dominio, con un resumen de la última sesión y las posiciones a repasar. El progreso se guarda en el navegador y se puede borrar.
 - **Teclado** (modo Nombrar): letras C D E F G A B; con alteraciones, `#` o `b` justo después. Intro o Espacio pasa a la siguiente pregunta y Esc vuelve a Ajustes.
+- **Historial:** cada respuesta se guarda en el navegador (IndexedDB) para poder ajustar más adelante los parámetros del aprendizaje con datos reales.
 - Notación C D E o Do Re Mi, notas naturales o con ♯/♭, y sonido opcional.
 - Funciona en móvil y en pantalla grande. No tiene dependencias: abre `index.html`.
 
 Los principios de la ciencia del aprendizaje que aplica la app, y los pendientes, están en [docs/teoria-del-aprendizaje.md](docs/teoria-del-aprendizaje.md).
+
+## Dónde se guardan tus datos
+
+El progreso, la racha y el historial se guardan solo en tu navegador: no se envían a ningún servidor, y cada navegador o dispositivo tiene los suyos.
+
+**En iPhone y iPad:** Safari borra los datos de una web si no la visitas en 7 días. Para evitarlo, abre la app en Safari y elige **Compartir → Añadir a pantalla de inicio**, y úsala siempre desde ese icono: las webs añadidas a la pantalla de inicio no tienen ese borrado.
