@@ -26,6 +26,23 @@ h1,h2,p{margin:0}
 #setup h1{font-size:30px;letter-spacing:-.5px}
 #setup .sub{color:var(--mut);margin:2px 0 18px}
 #setup section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+#today{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px}
+#today .tg{flex:1 1 220px}
+#today .tg b{font-size:20px}
+#today .tm{color:var(--mut);font-size:14px}
+.bar{height:8px;border-radius:99px;background:var(--card2);overflow:hidden;margin:6px 0 4px}
+.bar i{display:block;height:100%;background:var(--acc);border-radius:inherit;transition:width .3s}
+.bar.done i{background:var(--ok)}
+#today .st{text-align:center;min-width:90px}
+#today .st b{display:block;font-size:30px;line-height:1;color:var(--acc)}
+#today .st span{color:var(--mut);font-size:12px}
+.week{display:flex;gap:6px}
+.week div{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--mut)}
+.week i{width:22px;height:22px;border-radius:50%;background:var(--card2);border:2px solid transparent}
+.week i.part{background:#5a4520}
+.week i.met{background:var(--ok)}
+.week .now i{border-color:var(--acc)}
+#today .msg{flex-basis:100%;color:var(--mut);font-size:13px}
 #setup h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin-bottom:10px;font-weight:600}
 .quick{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 .seg small{opacity:.75;font-size:11px;margin-left:3px}
@@ -55,6 +72,8 @@ h1,h2,p{margin:0}
 <h1>Diapasón</h1>
 <p class="sub">Aprende las notas de la guitarra eléctrica</p>
 
+<section id="today"></section>
+
 <section>
 <h2>1 · Modo</h2>
 <div class="modes">
@@ -70,6 +89,7 @@ h1,h2,p{margin:0}
 <div class="opt"><span>Notas</span><div class="seg" data-opt="acc"><button data-val="nat">Naturales</button><button data-val="sharp">Con ♯</button><button data-val="flat">Con ♭</button></div></div>
 <div class="opt"><span>Nombres</span><div class="seg" data-opt="lang"><button data-val="es">Do Re Mi</button><button data-val="en">C D E</button></div></div>
 <div class="opt"><span>Vista</span><div class="seg" data-opt="view"><button data-val="auto">Auto</button><button data-val="v">Vertical</button><button data-val="h">Horizontal</button></div></div>
+<div class="opt"><span>Objetivo diario</span><div class="seg" data-opt="goal"><button data-val="3">3 min</button><button data-val="5">5 min</button><button data-val="10">10 min</button><button data-val="15">15 min</button></div></div>
 <div class="opt"><span>Sonido</span><div class="seg" data-opt="sound"><button data-val="1">Sí</button><button data-val="0">No</button></div></div>
 <div class="opt"><span>Cuerdas</span><div id="strChips" class="seg"></div></div>
 <div class="opt"><span>Trastes</span><div class="pills"><button data-fa="all">Todos</button><button data-fa="none">Ninguno</button><button data-r="1-12">1–12</button><button data-r="1-5">1–5</button><button data-r="5-9">5–9</button><button data-r="12-22">12–22</button></div></div>
@@ -85,6 +105,9 @@ h1,h2,p{margin:0}
 <style>
 .hud{position:sticky;top:0;z-index:5;background:rgba(20,17,15,.95);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:8px 14px}
 .hudrow{display:flex;align-items:center;justify-content:space-between;gap:4px;max-width:1100px;margin:0 auto}
+#dayBar{height:3px;margin:4px auto 0;max-width:1100px}
+#toast{position:fixed;left:50%;top:12px;transform:translate(-50%,-20px);opacity:0;z-index:20;background:var(--ok);color:#06251a;font-weight:700;padding:10px 16px;border-radius:12px;pointer-events:none;transition:.3s;max-width:calc(100% - 32px);text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
 #back{color:var(--acc);font-weight:600;padding:6px 4px;white-space:nowrap}
 #stats{color:var(--mut);font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .prompt{max-width:1100px;margin:6px auto 0;min-height:52px;display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -149,7 +172,9 @@ svg.fb{display:block;margin:0 auto;touch-action:manipulation}
 <div class="hud">
 <div class="hudrow"><button id="back">‹ Ajustes</button><div id="stats"></div></div>
 <div id="prompt" class="prompt"></div>
+<div id="dayBar" class="bar"><i></i></div>
 </div>
+<div id="toast" role="status" aria-live="polite"></div>
 <div id="boardwrap"><div id="board"></div></div>
 <div id="studyBar" class="hidden"></div>
 <div id="pad" class="hidden"></div>
@@ -168,7 +193,7 @@ const NAMES={
   en:{sharp:['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'],
       flat:['C','D♭','D','E♭','E','F','G♭','G','A♭','A','B♭','B']}
 };
-const DEF={strings:[1,2,3,4,5,6],mode:'name',v:3,fr:[1,2,3,4,5,6,7,8,9,10,11,12],acc:'nat',lang:'en',view:'auto',sound:true};
+const DEF={strings:[1,2,3,4,5,6],mode:'name',v:3,fr:[1,2,3,4,5,6,7,8,9,10,11,12],acc:'nat',lang:'en',view:'auto',sound:true,goal:5};
 let S={...DEF};
 try{const j=JSON.parse(localStorage.getItem('diapason-v1')||'null');if(j){if((j.v||0)<3)delete j.fr;S={...DEF,...j}}}catch(e){}
 if(!Array.isArray(S.strings)||!S.strings.length)S.strings=[...DEF.strings];
@@ -243,6 +268,60 @@ function wpick(arr,wf){
   for(let i=0;i<arr.length;i++){r-=ws[i];if(r<=0)return arr[i]}
   return arr[arr.length-1];
 }
+
+/* ---------- práctica diaria y racha de días ----------
+   Se suma el tiempo de respuesta de cada pregunta (máx. 20 s, para no contar pausas)
+   en Nombrar, Encontrar y Mixto. Un día cuenta para la racha si llega al objetivo
+   de minutos que había ese día; se guarda como «met», así cambiar el objetivo
+   después no rompe la racha. */
+const DKEY='diapason-days-v1',QMAX=20000;
+let D={days:{},best:0};
+try{const j=JSON.parse(localStorage.getItem(DKEY)||'null');if(j&&j.days)D={best:0,...j}}catch(e){}
+const saveD=()=>{try{localStorage.setItem(DKEY,JSON.stringify(D))}catch(e){}};
+const p2=n=>String(n).padStart(2,'0');
+const dkey=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());   // fecha local
+const today=()=>new Date(Date.now());
+const dayBefore=(d,n=1)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()-n);
+const goalMs=()=>(+S.goal||5)*60000;
+const todayMs=()=>(D.days[dkey(today())]||{}).ms||0;
+function streak(){
+  // días seguidos con el objetivo cumplido, terminando hoy (o ayer si hoy aún no)
+  let d=today(),n=0;
+  if(!(D.days[dkey(d)]||{}).met)d=dayBefore(d);
+  while((D.days[dkey(d)]||{}).met){n++;d=dayBefore(d)}
+  return n;
+}
+function addPractice(ms){
+  const k=dkey(today()),e=D.days[k]||(D.days[k]={ms:0});
+  e.ms+=Math.min(ms,QMAX);
+  let justMet=false;
+  if(!e.met&&e.ms>=goalMs()){e.met=1;justMet=true;D.best=Math.max(D.best||0,streak())}
+  saveD();return justMet;
+}
+const mins=ms=>{const m=ms/60000;return (m<10?m.toFixed(1):Math.round(m)+'').replace('.',',').replace(/,0$/,'')};
+function renderToday(){
+  const ms=todayMs(),g=goalMs(),met=!!(D.days[dkey(today())]||{}).met,st=streak();
+  const W=['D','L','M','X','J','V','S'];
+  const week=[6,5,4,3,2,1,0].map(i=>{const d=dayBefore(today(),i),e=D.days[dkey(d)]||{};
+    return `<div class="${i?'':'now'}"><i class="${e.met?'met':e.ms?'part':''}" title="${dkey(d)}: ${mins(e.ms||0)} min"></i>${i?W[d.getDay()]:'Hoy'}</div>`}).join('');
+  const msg=met?'Objetivo de hoy cumplido. Puedes seguir o parar: lo que más cuenta es volver mañana.'
+    :st?`Practica hoy ${mins(g-ms)} min más para mantener tu racha.`
+    :'Unos minutos cada día rinden más que una sesión larga a la semana.';
+  $('#today').innerHTML=`<div class="tg"><b>Hoy: ${mins(ms)} / ${mins(g)} min</b>
+    <div class="bar ${met?'done':''}"><i style="width:${Math.min(100,ms/g*100)}%"></i></div>
+    <div class="week">${week}</div></div>
+    <div class="st"><b>${st}</b><span>${st===1?'día seguido':'días seguidos'}${D.best>st?`<br>récord: ${D.best}`:''}</span></div>
+    <p class="msg">${msg}</p>`;
+}
+function drawDay(){
+  const g=goalMs(),ms=todayMs();
+  $('#dayBar').className='bar'+(ms>=g?' done':'')+(S.mode==='study'?' hidden':''); // Estudiar no cuenta
+  $('#dayBar i').style.width=Math.min(100,ms/g*100)+'%';
+  $('#dayBar').title=`Hoy: ${mins(ms)} de ${mins(g)} min`;
+}
+let toastT=null;
+function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('show');
+  clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('show'),3500)}
 
 /* ---------- sonido ---------- */
 let AC=null;
@@ -359,7 +438,7 @@ function renderSetup(){
   });
   $('#start').disabled=!S.fr.length;
   renderBoard($('#preview'),{ordFor:[1,2,3,4,5,6],toggles:true,heat:true});
-  renderProg();
+  renderProg();renderToday();
 }
 function renderProg(){
   let h='';
@@ -398,7 +477,7 @@ $('#setup').addEventListener('click',e=>{
   else if(b.dataset.fa){S.fr=b.dataset.fa==='all'?Array.from({length:23},(_,i)=>i):[]}
   else if(b.dataset.mode){S.mode=b.dataset.mode}
   else if(b.closest('.seg')){const o=b.closest('.seg').dataset.opt,v=b.dataset.val;
-    S[o]=o==='sound'?v==='1':v;if(o==='sound'&&S.sound)audio()}
+    S[o]=o==='sound'?v==='1':o==='goal'?+v:v;if(o==='sound'&&S.sound)audio()}
   save();renderSetup();
 });
 
@@ -418,7 +497,7 @@ const kind=()=>S.mode==='mix'?(Q&&Q.kind)||'name':S.mode;
 function start(){
   audio();resetStats();filterPc=null;lastTap=null;onPlay=true;retry=[];qn=0;pend=null;kinds=[];
   $('#setup').classList.add('hidden');$('#play').classList.remove('hidden');
-  window.scrollTo(0,0);nextQ();
+  window.scrollTo(0,0);nextQ();drawDay();
 }
 $('#back').addEventListener('click',()=>{
   clearTimeout(timer);clearPend();onPlay=false;
@@ -473,6 +552,8 @@ function finish(ok,chosen,t1=performance.now()){
   Q.done=true;Q.ok=ok;Q.chosen=chosen;
   stats.tot++;stats.ms+=ms;
   stats.recent.push(ok);if(stats.recent.length>RECENT)stats.recent.shift();
+  if(addPractice(ms)){const st=streak();
+    toast(`¡Objetivo de hoy cumplido! ${st===1?'Primer día de racha':`Racha: ${st} días seguidos`}`)}
   if(ok){stats.ok++;stats.streak++;stats.best=Math.max(stats.best,stats.streak)}else stats.streak=0;
   // guarda el dominio de la posición
   const q=score(ok,ms,Q.slow);Q.ms=ms;Q.slowAns=ok&&ms>Q.slow;
@@ -481,7 +562,7 @@ function finish(ok,chosen,t1=performance.now()){
   else fretsOf(Q.s,Q.pc).forEach(f=>rec(Q.s,f,0));
   saveP();
   if(!ok)retry.push({kind:Q.kind,s:Q.s,f:Q.f,pc:Q.pc,due:qn+2+(Math.random()<.5?1:0)});
-  draw();
+  draw();drawDay();
   // tras un fallo no se avanza solo: hay que dar la respuesta correcta (corrección activa)
   if(ok)timer=setTimeout(nextQ,400);
 }

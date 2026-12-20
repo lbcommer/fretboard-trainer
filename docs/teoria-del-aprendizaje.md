@@ -25,7 +25,7 @@ El objetivo de la app es doble:
 | Dificultad en torno al 85 % de aciertos | Aplicado | `newWeight()` |
 | Práctica en los dos sentidos, mezclada | Aplicado | Modo Mixto, `kind()` |
 | Anclas y elaboración en la corrección | Aplicado | `anchor()` |
-| Sesiones cortas y diarias | Pendiente | |
+| Sesiones cortas y diarias, con racha | Aplicado | `addPractice()`, `streak()` |
 | Transferencia al instrumento real | Pendiente | |
 | Ajustar los parámetros con datos | Pendiente | |
 
@@ -69,7 +69,7 @@ El objetivo de la app es doble:
 - **Prioridad:** las posiciones a las que ya les toca repaso pesan más al elegir pregunta, así que salen antes.
 - **Visible en Opciones:** el mapa de calor muestra el dominio actual, no el histórico, y aparece «Hoy toca repasar N posiciones».
 
-**Limitación:** el factor de 2,5, el 90 % y los 180 días son valores razonables, no ajustados con datos de usuarios. Ver el pendiente 3.
+**Limitación:** el factor de 2,5, el 90 % y los 180 días son valores razonables, no ajustados con datos de usuarios. Ver el pendiente 2.
 
 ### 6. Práctica adaptativa: insistir en lo flojo
 
@@ -156,17 +156,24 @@ Cuando las nuevas están en pausa, el marcador de la sesión lo indica («nuevas
 
 **Limitación:** la distancia a la referencia solo ayuda si ya conoces la nota de esa referencia. Lo natural es aprender primero las cuerdas al aire y los trastes 5, 7 y 12.
 
+### 15. Sesiones cortas y diarias, con racha
+
+**Principio:** la práctica distribuida rinde más que la concentrada, y el sueño consolida lo practicado: diez minutos al día superan a una hora a la semana. Un objetivo pequeño y concreto, y ver la racha de días, ayudan a crear el hábito.
+
+**En la app:**
+- **Objetivo diario** de minutos de práctica, configurable en Opciones: 3, 5, 10 o 15 minutos (5 por defecto).
+- **Qué cuenta:** el tiempo de respuesta de cada pregunta en Nombrar, Encontrar y Mixto, con un máximo de 20 s por pregunta para no contar pausas. El modo Estudiar no cuenta, porque no es práctica de recuperación.
+- **Racha:** días seguidos con el objetivo cumplido, terminando hoy, o ayer si hoy todavía no se ha cumplido. Cada día guarda si se cumplió con el objetivo que había entonces, así que cambiar el objetivo después no rompe la racha. También se guarda el récord.
+- **Visible:** en Ajustes, la tarjeta «Hoy» muestra los minutos del día, la racha, el récord y los últimos 7 días (verde: cumplido; ocre: algo de práctica). Durante la práctica, una barra fina muestra el progreso del día, y al cumplir el objetivo aparece un aviso.
+- **Sesiones cortas:** al cumplir el objetivo, el mensaje invita a parar si quieres. Lo que más cuenta es volver al día siguiente; la repetición espaciada (punto 5) ya sabe qué toca repasar.
+
+**Limitación:** todo se guarda en el navegador. Si practicas en dos dispositivos, cada uno lleva su propia racha.
+
 ## Lo que queda pendiente
 
 Ordenado por la relación entre impacto esperado y esfuerzo.
 
-### 1. Sesiones cortas y diarias
-
-**Principio:** la práctica distribuida rinde más que la concentrada, y el sueño consolida lo practicado. Diez minutos al día superan a una hora a la semana.
-
-**Idea:** un objetivo diario pequeño (por ejemplo, 5 minutos o terminar los repasos del día) y una racha de días seguidos. Encaja con la repetición espaciada, que ya sabe qué toca repasar hoy.
-
-### 2. Transferencia al instrumento real
+### 1. Transferencia al instrumento real
 
 **Principio:** el aprendizaje se transfiere mejor cuanto más se parece la práctica a la situación real (procesamiento apropiado para la transferencia).
 
@@ -174,7 +181,7 @@ Ordenado por la relación entre impacto esperado y esfuerzo.
 
 **Coste:** alto. Además, el micrófono no funciona en la vista previa de Claude, solo al abrir la app directamente.
 
-### 3. Ajustar los parámetros con datos
+### 2. Ajustar los parámetros con datos
 
 **Principio:** algoritmos modernos como FSRS ajustan los intervalos a la memoria de cada persona a partir de su historial.
 
