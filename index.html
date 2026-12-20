@@ -33,7 +33,8 @@ h1,h2,p{margin:0}
 .hint{color:var(--mut);font-size:13px;margin:8px 0 4px}
 #start:disabled{opacity:.4;cursor:default}
 .modes{display:grid;gap:8px}
-@media(min-width:640px){.modes{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:640px){.modes{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:960px){.modes{grid-template-columns:repeat(4,1fr)}}
 .mode{background:var(--card2);border:2px solid transparent;border-radius:14px;padding:12px;text-align:left}
 .mode b{display:block;font-size:17px}.mode span{color:var(--mut);font-size:14px}
 .mode.on{border-color:var(--acc);background:#3a2c14}
@@ -59,6 +60,7 @@ h1,h2,p{margin:0}
 <div class="modes">
 <button class="mode" data-mode="name"><b>Nombrar</b><span>Te marco un punto del mástil y dices qué nota es.</span></button>
 <button class="mode" data-mode="find"><b>Encontrar</b><span>Te doy una nota y una cuerda; tócala en su traste.</span></button>
+<button class="mode" data-mode="mix"><b>Mixto</b><span>Alterna Nombrar y Encontrar: practicas la nota en los dos sentidos.</span></button>
 <button class="mode" data-mode="study"><b>Estudiar</b><span>Mira todas las notas de tus cuerdas y tócalas para oírlas.</span></button>
 </div>
 </section>
@@ -209,13 +211,27 @@ const ret=e=>e.last&&e.iv?Math.pow(.9,(Date.now()-e.last)/DAY/e.iv):1;
 const mEff=e=>e.m*ret(e);
 const isDue=e=>!!(e&&e.last&&e.iv&&Date.now()>=e.last+e.iv*DAY);
 const score=(ok,ms)=>ok?(ms<=SLOW?1:.5):0;
-// peso de una posición al elegir pregunta: sin ver = 2, dominada ≈ 0,3, floja hasta 3,
-// y +1,5 si ya le toca repaso
-const weight=(s,f)=>{const e=P[pk(s,f)];return e?.2+3*(1-mEff(e))+(isDue(e)?1.5:0):2};
+// peso de una posición al elegir pregunta: dominada ≈ 0,3, floja hasta 3,2,
+// +1,5 si ya le toca repaso; las nuevas pesan lo que diga newWeight()
+const weight=(s,f)=>{const e=P[pk(s,f)];return e?.2+3*(1-mEff(e))+(isDue(e)?1.5:0):NEWW};
+// Regla del 85 %: se dosifica la entrada de posiciones nuevas según el acierto
+// de las últimas respuestas, para mantenerlo cerca del 85 %.
+//   ≥ 90 %: van fáciles → entran más nuevas (peso 3)
+//   75-90 %: zona buena → entran poco a poco (peso 1)
+//   < 75 %: demasiado difícil → se pausan y se consolida lo que ya está en juego (peso 0)
+// Con menos de 8 respuestas todavía no se regula (peso 2).
+const RECENT=20;let NEWW=2;
+function newWeight(r){
+  if(r.length<8)return 2;
+  const a=r.filter(Boolean).length/r.length;
+  return a>=.9?3:a>=.75?1:0;
+}
 const level=m=>m>=.8?'ok':m>=.45?'mid':'bad';
 const HEAT={ok:'#3ecf8e',mid:'#f5b942',bad:'#ef5b5b'};
 function wpick(arr,wf){
-  const ws=arr.map(wf);let r=Math.random()*ws.reduce((a,b)=>a+b,0);
+  const ws=arr.map(wf),tot=ws.reduce((a,b)=>a+b,0);
+  if(!(tot>0))return arr[Math.floor(Math.random()*arr.length)]; // todo a 0: al azar
+  let r=Math.random()*tot;
   for(let i=0;i<arr.length;i++){r-=ws[i];if(r<=0)return arr[i]}
   return arr[arr.length-1];
 }
@@ -386,11 +402,13 @@ $('#preview').addEventListener('click',e=>{
 });
 
 /* ---------- práctica ---------- */
-let Q=null,stats,timer=null,filterPc=null,lastTap=null,onPlay=false,lastSess=null,retry=[],qn=0,pend=null;
-const resetStats=()=>{stats={ok:0,tot:0,streak:0,best:0,ms:0}};
+let kinds=[],Q=null,stats,timer=null,filterPc=null,lastTap=null,onPlay=false,lastSess=null,retry=[],qn=0,pend=null;
+const resetStats=()=>{stats={ok:0,tot:0,streak:0,best:0,ms:0,recent:[]}};
+// tipo de la pregunta actual: en Mixto lo decide cada pregunta
+const kind=()=>S.mode==='mix'?(Q&&Q.kind)||'name':S.mode;
 
 function start(){
-  audio();resetStats();filterPc=null;lastTap=null;onPlay=true;retry=[];qn=0;pend=null;
+  audio();resetStats();filterPc=null;lastTap=null;onPlay=true;retry=[];qn=0;pend=null;kinds=[];
   $('#setup').classList.add('hidden');$('#play').classList.remove('hidden');
   window.scrollTo(0,0);nextQ();
 }
@@ -406,10 +424,22 @@ function nextQ(){
   const al=allowed(),prev=Q,cands=[];
   S.strings.forEach(s=>{for(const f of S.fr){const pc=pcAt(s,f);if(al.includes(pc))cands.push({s,f,pc})}});
   let q=null;qn++;
-  const same=(a,b)=>a&&b&&a.s===b.s&&(S.mode==='name'?a.f===b.f:a.pc===b.pc);
-  if(S.mode==='name'){
+  NEWW=newWeight(stats.recent);
+  // tipo de pregunta: fijo, o en Mixto al azar sin más de dos seguidas iguales;
+  // un fallo pendiente se repite con su mismo tipo cuando la alternancia lo permite
+  let k=S.mode;
+  if(S.mode==='mix'){
+    const rd=retry.find(r=>r.due<=qn);
+    if(kinds.length>=2&&kinds[0]===kinds[1])k=kinds[1]==='name'?'find':'name'; // dos iguales: cambia
+    else if(rd)k=rd.kind||'name';                                              // fallo pendiente: su tipo
+    else k=Math.random()<.5?'name':'find';
+    kinds.push(k);if(kinds.length>2)kinds.shift();
+  }
+  const same=(a,b)=>a&&b&&a.s===b.s&&(k==='name'?a.f===b.f:a.pc===b.pc);
+  const rmatch=r=>r.due<=qn&&(r.kind||k)===k&&!same(r,prev);
+  if(k==='name'){
     // un fallo reciente vuelve a salir a las 2-3 preguntas
-    const ri=retry.findIndex(r=>r.due<=qn&&!same(r,prev)&&cands.some(c=>same(c,r)));
+    const ri=retry.findIndex(r=>rmatch(r)&&cands.some(c=>same(c,r)));
     if(ri>=0){const r=retry.splice(ri,1)[0];q={s:r.s,f:r.f,pc:pcAt(r.s,r.f)}}
     for(let t=0;t<60&&!q;t++){const c=wpick(cands,c=>weight(c.s,c.f));
       if(same(c,prev)&&cands.length>1)continue;
@@ -418,28 +448,29 @@ function nextQ(){
   }else{
     const sp=[];cands.forEach(c=>{const x=sp.find(x=>x.s===c.s&&x.pc===c.pc);
       if(x)x.w=Math.max(x.w,weight(c.s,c.f));else sp.push({s:c.s,pc:c.pc,w:weight(c.s,c.f)})});
-    const ri=retry.findIndex(r=>r.due<=qn&&!same(r,prev)&&sp.some(c=>same(c,r)));
+    const ri=retry.findIndex(r=>rmatch(r)&&sp.some(c=>same(c,r)));
     if(ri>=0){const r=retry.splice(ri,1)[0];q={s:r.s,pc:r.pc}}
     for(let t=0;t<60&&!q;t++){const c=wpick(sp,c=>c.w);
       if(same(c,prev)&&sp.length>1)continue;
       q={s:c.s,pc:c.pc}}
     if(!q){const c=pick(sp);q={s:c.s,pc:c.pc}}
   }
-  q.t0=performance.now();q.done=false;Q=q;draw();
+  q.kind=k;q.t0=performance.now();q.done=false;Q=q;draw();
 }
 
 function finish(ok,chosen,t1=performance.now()){
   const ms=t1-Q.t0;
   Q.done=true;Q.ok=ok;Q.chosen=chosen;
   stats.tot++;stats.ms+=ms;
+  stats.recent.push(ok);if(stats.recent.length>RECENT)stats.recent.shift();
   if(ok){stats.ok++;stats.streak++;stats.best=Math.max(stats.best,stats.streak)}else stats.streak=0;
   // guarda el dominio de la posición
   const q=score(ok,ms);
-  if(S.mode==='name')rec(Q.s,Q.f,q);
+  if(kind()==='name')rec(Q.s,Q.f,q);
   else if(ok)rec(Q.s,Q.pick,q);
   else fretsOf(Q.s,Q.pc).forEach(f=>rec(Q.s,f,0));
   saveP();
-  if(!ok)retry.push({s:Q.s,f:Q.f,pc:Q.pc,due:qn+2+(Math.random()<.5?1:0)});
+  if(!ok)retry.push({kind:Q.kind,s:Q.s,f:Q.f,pc:Q.pc,due:qn+2+(Math.random()<.5?1:0)});
   draw();
   // tras un fallo no se avanza solo: hay que dar la respuesta correcta (corrección activa)
   if(ok)timer=setTimeout(nextQ,400);
@@ -468,18 +499,19 @@ const fretTxt=fs=>fs.map(f=>f===0?'al aire':'traste '+f).join(' o ');
 function draw(){
   // estadísticas y cuerdas
   const avg=stats.tot?(stats.ms/stats.tot/1000).toFixed(1)+' s':'–';
-  $('#stats').textContent=S.mode==='study'?'Modo estudio':`✓ ${stats.ok}/${stats.tot} · 🔥 ${stats.streak} · ⏱ ${avg}`;
+  $('#stats').textContent=S.mode==='study'?'Modo estudio':`✓ ${stats.ok}/${stats.tot} · 🔥 ${stats.streak} · ⏱ ${avg}${NEWW===0?' · nuevas en pausa':''}`;
+  $('#stats').title=NEWW===0?'Vas por debajo del 75 % de aciertos: no entran posiciones nuevas hasta que consolides las que ya practicas':'';
   // mensaje
   let p='';
   if(S.mode==='study'){
     p=`<div><div class="pt">Toca una nota para oírla</div><div class="ps">Filtra una nota abajo para verla en todas tus cuerdas</div></div>`;
   }else if(!Q.done){
-    p=S.mode==='name'
+    p=kind()==='name'
       ?`<div><div class="pt">¿Qué nota es?</div><div class="ps">Cuerda ${Q.s}ª, el punto marcado${KB?` · teclado: C D E F G A B${allowed().length>7?' (después # o b)':''}`:''}</div></div>`
       :`<div><div class="pt">Encuentra <span class="big">${name(Q.pc)}</span> en la ${Q.s}ª</div><div class="ps">Toca el traste en la cuerda marcada; para la cuerda al aire, el círculo de la cabeza</div></div>`;
   }else{
-    const where=S.mode==='name'?`cuerda ${Q.s}ª, traste ${Q.f}`:`cuerda ${Q.s}ª, ${fretTxt(fretsOf(Q.s,Q.pc))}`;
-    const todo=fixing()?` · <b class="fixme">${S.mode==='name'?`pulsa ${name(Q.pc)} para seguir`:'tócala en la cuerda para seguir'}</b>`:'';
+    const where=kind()==='name'?`cuerda ${Q.s}ª, traste ${Q.f}`:`cuerda ${Q.s}ª, ${fretTxt(fretsOf(Q.s,Q.pc))}`;
+    const todo=fixing()?` · <b class="fixme">${kind()==='name'?`pulsa ${name(Q.pc)} para seguir`:'tócala en la cuerda para seguir'}</b>`:'';
     p=`<div><div class="pt ${Q.ok?'okc':'badc'}">${Q.ok?'¡Correcto!':'Era'} ${name(Q.pc)}</div><div class="ps">${where}${todo}</div></div>${fixing()?'':'<button id="skip">Siguiente ›</button>'}`;
   }
   $('#prompt').innerHTML=p;
@@ -497,7 +529,7 @@ function drawBoard(){
       markers.push({s,f,cls,label:name(pc)});
     }});
     o={markers,hitStrings:S.strings,ordFor:[1,2,3,4,5,6].filter(s=>!S.strings.includes(s))};
-  }else if(S.mode==='name'){
+  }else if(kind()==='name'){
     if(!Q.done)markers.push({s:Q.s,f:Q.f,cls:'q',label:'?'});
     else markers.push({s:Q.s,f:Q.f,cls:Q.ok?'ok':'bad',label:name(Q.pc)});
     o={markers,focus:Q.s,ordFor:[1,2,3,4,5,6]};
@@ -515,12 +547,12 @@ function drawBoard(){
 function drawBars(){
   const sb=$('#studyBar'),pd=$('#pad');
   sb.classList.toggle('hidden',S.mode!=='study');
-  pd.classList.toggle('hidden',S.mode!=='name');
+  pd.classList.toggle('hidden',S.mode==='study'||kind()!=='name');
   if(S.mode==='study'){
     sb.innerHTML=`<button data-pc="all" class="${filterPc===null?'on':''}">Todas</button>`+
       allowed().map(pc=>`<button data-pc="${pc}" class="${filterPc===pc?'on':''}">${name(pc)}</button>`).join('');
   }
-  if(S.mode==='name'){
+  if(S.mode!=='study'&&kind()==='name'){
     const al=allowed();
     pd.style.gridTemplateColumns=`repeat(${al.length===7?7:6},1fr)`;
     pd.innerHTML=al.map(pc=>{
@@ -535,7 +567,7 @@ $('#board').addEventListener('click',e=>{
   const h=e.target.closest('.hit');if(!h)return;
   const s=+h.dataset.s,f=+h.dataset.f;
   if(S.mode==='study'){lastTap={s,f};play(s,f);drawBoard()}
-  else if(S.mode==='find')answerFind(f);
+  else if(kind()==='find')answerFind(f);
 });
 $('#pad').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled)answerName(+b.dataset.pc)});
 $('#studyBar').addEventListener('click',e=>{
@@ -560,7 +592,7 @@ document.addEventListener('keydown',e=>{
     else if(pend){e.preventDefault();commitPend()}
     return;
   }
-  if(S.mode!=='name'||!Q||(Q.done&&!fixing()))return;
+  if(kind()!=='name'||!Q||(Q.done&&!fixing()))return;
   const lk=k.toLowerCase();
   if(pend&&(k==='#'||k==='+')){e.preventDefault();commitPend(1);return}
   if(pend&&(lk==='b'||k==='-')){e.preventDefault();commitPend(-1);return}
