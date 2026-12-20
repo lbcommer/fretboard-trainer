@@ -20,10 +20,10 @@ El objetivo de la app es doble:
 | Fluidez: la velocidad también cuenta | Aplicado en parte | `score()`, umbral fijo |
 | Codificación múltiple: vista, nombre y sonido | Aplicado | `play()`, marcadores |
 | Progreso visible (metacognición) | Aplicado | Mapa de calor, resumen |
-| Práctica intercalada | Aplicado en parte | Cuerdas y trastes mezclados |
+| Práctica intercalada | Aplicado | Cuerdas, trastes y tipos de pregunta mezclados |
 | Más intentos por minuto | Aplicado | Teclado, espera de 400 ms |
-| Dificultad en torno al 85 % de aciertos | Pendiente | |
-| Práctica en los dos sentidos, mezclada | Pendiente | |
+| Dificultad en torno al 85 % de aciertos | Aplicado | `newWeight()` |
+| Práctica en los dos sentidos, mezclada | Aplicado | Modo Mixto, `kind()` |
 | Umbral de velocidad que se endurece | Pendiente | |
 | Anclas y elaboración en la corrección | Pendiente | |
 | Sesiones cortas y diarias | Pendiente | |
@@ -69,7 +69,7 @@ El objetivo de la app es doble:
 - **Prioridad:** las posiciones a las que ya les toca repaso pesan más al elegir pregunta, así que salen antes.
 - **Visible en Opciones:** el mapa de calor muestra el dominio actual, no el histórico, y aparece «Hoy toca repasar N posiciones».
 
-**Limitación:** el factor de 2,5, el 90 % y los 180 días son valores razonables, no ajustados con datos de usuarios. Ver el pendiente 7.
+**Limitación:** el factor de 2,5, el 90 % y los 180 días son valores razonables, no ajustados con datos de usuarios. Ver el pendiente 5.
 
 ### 6. Práctica adaptativa: insistir en lo flojo
 
@@ -79,7 +79,7 @@ El objetivo de la app es doble:
 
 | Tipo de posición | Peso |
 |---|---|
-| Sin practicar | 2 |
+| Sin practicar | De 0 a 3, según el acierto reciente (punto 12) |
 | Dominada | ≈ 0,3 |
 | Floja | hasta 3,2 |
 | Le toca repaso | +1,5 |
@@ -90,7 +90,7 @@ El objetivo de la app es doble:
 
 **En la app:** un acierto en más de 2,5 s cuenta como medio fallo para el dominio (`score()`) y no alarga el intervalo de repaso.
 
-**Falta:** el umbral es fijo. Ver el pendiente 3.
+**Falta:** el umbral es fijo. Ver el pendiente 1.
 
 ### 8. Codificación múltiple: vista, nombre y sonido
 
@@ -104,13 +104,11 @@ El objetivo de la app es doble:
 
 **En la app:** el mapa de calor colorea cada casilla del mástil por dominio. Además se muestra el resumen de la última sesión (aciertos, tiempo medio y mejor racha), las posiciones más flojas y cuántas tocan repaso hoy.
 
-### 10. Práctica intercalada (en parte)
+### 10. Práctica intercalada
 
 **Principio:** mezclar tipos de problemas en lugar de practicarlos en bloques cuesta más en el momento, pero mejora la retención y la capacidad de distinguirlos (una de las dificultades deseables de Bjork).
 
-**En la app:** las preguntas mezclan todas las cuerdas y trastes elegidos, en lugar de recorrer una cuerda entera antes de pasar a otra.
-
-**Falta:** mezclar también los dos sentidos de la pregunta. Ver el pendiente 2.
+**En la app:** las preguntas mezclan todas las cuerdas y trastes elegidos, en lugar de recorrer una cuerda entera antes de pasar a otra. En el modo Mixto se mezclan además los dos tipos de pregunta (ver el punto 13).
 
 ### 11. Más intentos por minuto
 
@@ -118,43 +116,52 @@ El objetivo de la app es doble:
 
 **En la app:** respuesta con teclado en Nombrar (C–B, con `#` o `b`), Intro o Espacio para seguir, y espera de solo 400 ms tras un acierto.
 
+### 12. Dificultad en torno al 85 % de aciertos
+
+**Principio:** las dificultades deseables y la zona de desarrollo próximo: se aprende más cuando la tarea no es ni demasiado fácil ni demasiado difícil. Un estudio con modelos (Wilson y colaboradores, 2019) situó el punto óptimo en torno al 85 % de aciertos. Viene de simulaciones, no de ensayos con personas: es una orientación, no una cifra exacta.
+
+**En la app:** se dosifica la entrada de posiciones nuevas según el acierto en las últimas 20 respuestas de la sesión (`newWeight()`):
+
+| Acierto reciente | Qué pasa | Peso de las nuevas |
+|---|---|---|
+| 90 % o más | Va fácil: entran más nuevas | 3 |
+| Del 75 % al 90 % | Zona buena: entran poco a poco | 1 |
+| Menos del 75 % | Demasiado difícil: se pausan y se consolida lo que ya está en juego | 0 |
+| Menos de 8 respuestas | Aún no se regula | 2 |
+
+Cuando las nuevas están en pausa, el marcador de la sesión lo indica («nuevas en pausa»). Si en la selección no queda ninguna posición ya vista, se elige al azar para no bloquear la práctica.
+
+**Limitación:** solo cuenta acierto o fallo; una respuesta lenta cuenta como acierto para esta regla. Los umbrales (90 % y 75 %) son razonables, no ajustados con datos.
+
+### 13. Práctica en los dos sentidos, mezclada
+
+**Principio:** saber qué nota hay en una posición y saber dónde está una nota son dos recuerdos distintos. Practicarlos alternados (recuperación en ambos sentidos, intercalado) los refuerza a los dos.
+
+**En la app:** el modo Mixto alterna al azar preguntas de Nombrar y de Encontrar, sin más de dos seguidas del mismo tipo. Un fallo se repite con su mismo tipo de pregunta cuando la alternancia lo permite. Las dos direcciones comparten el mismo progreso por posición.
+
 ## Lo que queda pendiente
 
 Ordenado por la relación entre impacto esperado y esfuerzo.
 
-### 1. Mantener la dificultad en torno al 85 % de aciertos
-
-**Principio:** las dificultades deseables y la zona de desarrollo próximo: se aprende más cuando la tarea no es ni demasiado fácil ni demasiado difícil. Un estudio con modelos (Wilson y colaboradores, 2019) situó el punto óptimo en torno al 85 % de aciertos. Viene de simulaciones, no de ensayos con personas: tómalo como orientación.
-
-**Idea:** limitar cuántas posiciones nuevas entran en juego. Si el acierto reciente supera el 90 %, entran más. Si baja del 75 %, se frena la entrada y se consolida lo que ya está en juego. Sustituye a un plan de niveles diseñado a mano.
-
-**Encaja con:** `weight()`. Bastaría con poner a 0 el peso de las posiciones nuevas mientras el acierto reciente sea bajo.
-
-### 2. Práctica en los dos sentidos, mezclada
-
-**Principio:** saber qué nota hay en una posición y saber dónde está una nota son dos recuerdos distintos. Practicarlos alternados (recuperación en ambos sentidos, intercalado) los refuerza a los dos.
-
-**Idea:** un modo «Mixto» que alterne preguntas de Nombrar y de Encontrar en la misma sesión.
-
-### 3. Umbral de velocidad que se endurece
+### 1. Umbral de velocidad que se endurece
 
 **Principio:** el entrenamiento de fluidez (por ejemplo, Precision Teaching) primero busca la exactitud y luego la velocidad, hasta que la respuesta es automática.
 
 **Idea:** que el umbral de «respuesta lenta» baje a medida que se domina una posición, de 2,5 s hacia 1,5 s. Mostrar el tiempo de cada respuesta junto al acierto.
 
-### 4. Anclas y elaboración en la corrección
+### 2. Anclas y elaboración en la corrección
 
 **Principio:** lo que se conecta con conocimiento previo se recuerda mejor que un dato aislado (elaboración, memoria semántica).
 
 **Idea:** al fallar, relacionar la respuesta con una referencia conocida: «Traste 7 de la 5ª = Mi: la misma nota que la 6ª al aire, una octava más aguda» o «2 trastes por encima del Re del traste 5». Más adelante, un modo de octavas que enseñe las formas de octava del mástil.
 
-### 5. Sesiones cortas y diarias
+### 3. Sesiones cortas y diarias
 
 **Principio:** la práctica distribuida rinde más que la concentrada, y el sueño consolida lo practicado. Diez minutos al día superan a una hora a la semana.
 
 **Idea:** un objetivo diario pequeño (por ejemplo, 5 minutos o terminar los repasos del día) y una racha de días seguidos. Encaja con la repetición espaciada, que ya sabe qué toca repasar hoy.
 
-### 6. Transferencia al instrumento real
+### 4. Transferencia al instrumento real
 
 **Principio:** el aprendizaje se transfiere mejor cuanto más se parece la práctica a la situación real (procesamiento apropiado para la transferencia).
 
@@ -162,7 +169,7 @@ Ordenado por la relación entre impacto esperado y esfuerzo.
 
 **Coste:** alto. Además, el micrófono no funciona en la vista previa de Claude, solo al abrir la app directamente.
 
-### 7. Ajustar los parámetros con datos
+### 5. Ajustar los parámetros con datos
 
 **Principio:** algoritmos modernos como FSRS ajustan los intervalos a la memoria de cada persona a partir de su historial.
 
