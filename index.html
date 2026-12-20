@@ -111,6 +111,9 @@ h1,h2,p{margin:0}
 #pad button.ok{background:var(--ok);color:#06251a}
 #pad button.bad{background:var(--bad);color:#fff}
 #pad button:disabled{cursor:default}
+.fixme{color:var(--acc);font-weight:600}
+#pad button.nope{animation:nope .3s}
+@keyframes nope{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
 svg.fb{display:block;margin:0 auto;touch-action:manipulation}
 .m circle{stroke:#0007;stroke-width:1.5}
 .m text{font-weight:700;font-size:13px;fill:#1a1208;pointer-events:none}
@@ -179,20 +182,36 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 const pcAt=(s,f)=>(OPEN[s]+f)%12;
 
 /* ---------- progreso (dominio por posición) ---------- */
-// Cada posición cuerda-traste guarda m: dominio de 0 a 1 (media móvil).
-// Acierto rápido = 1, acierto lento = 0,5, fallo = 0.
-const SLOW=2500,PKEY='diapason-prog-v1';
+// Cada posición cuerda-traste guarda:
+//   m: dominio de 0 a 1 (media móvil). Acierto rápido = 1, acierto lento = 0,5, fallo = 0.
+//   last: cuándo se practicó por última vez (ms).
+//   iv: intervalo de repaso en días (repetición espaciada). Crece ×2,5 con cada acierto
+//       rápido hecho cuando ya tocaba repasar (1, 2,5, 6, 16, 39, 98… hasta 180) y
+//       vuelve a 1 con un fallo. Repetir aciertos el mismo día no alarga el intervalo.
+// El dominio efectivo baja con el tiempo (curva del olvido): al cumplirse el
+// intervalo queda en el 90 %, y sigue bajando si no se repasa.
+const SLOW=2500,PKEY='diapason-prog-v1',DAY=864e5;
 let P={};
 try{const j=JSON.parse(localStorage.getItem(PKEY)||'{}');if(j&&typeof j==='object')P=j}catch(e){}
 const saveP=()=>{try{localStorage.setItem(PKEY,JSON.stringify(P))}catch(e){}};
 const pk=(s,f)=>s+'-'+f;
 function rec(s,f,q){
-  const e=P[pk(s,f)]||(P[pk(s,f)]={n:0,m:.3});
+  const now=Date.now(),e=P[pk(s,f)]||(P[pk(s,f)]={n:0,m:.3});
+  const el=e.last?(now-e.last)/DAY:0;
   e.n++;e.m=+(e.m+.4*(q-e.m)).toFixed(3);
+  if(q===1){if(!e.iv)e.iv=1;else if(el>=e.iv*.5)e.iv=Math.min(+(e.iv*2.5).toFixed(2),180)}
+  else if(q===0)e.iv=1;
+  else e.iv=e.iv||1;
+  e.last=now;
 }
+// retención estimada: 1 recién practicada, 0,9 al cumplirse el intervalo
+const ret=e=>e.last&&e.iv?Math.pow(.9,(Date.now()-e.last)/DAY/e.iv):1;
+const mEff=e=>e.m*ret(e);
+const isDue=e=>!!(e&&e.last&&e.iv&&Date.now()>=e.last+e.iv*DAY);
 const score=(ok,ms)=>ok?(ms<=SLOW?1:.5):0;
-// peso de una posición al elegir pregunta: sin ver = 2, dominada ≈ 0,3, floja hasta 3
-const weight=(s,f)=>{const e=P[pk(s,f)];return e?.2+3*(1-e.m):2};
+// peso de una posición al elegir pregunta: sin ver = 2, dominada ≈ 0,3, floja hasta 3,
+// y +1,5 si ya le toca repaso
+const weight=(s,f)=>{const e=P[pk(s,f)];return e?.2+3*(1-mEff(e))+(isDue(e)?1.5:0):2};
 const level=m=>m>=.8?'ok':m>=.45?'mid':'bad';
 const HEAT={ok:'#3ecf8e',mid:'#f5b942',bad:'#ef5b5b'};
 function wpick(arr,wf){
@@ -258,7 +277,7 @@ function renderBoard(el,o={}){
   if(o.heat)for(let s=1;s<=6;s++)for(let f=0;f<=N;f++){
     const e=P[pk(s,f)];if(!e)continue;
     const a0=f===0?12:wire(f-1)+1,a1=f===0?head-5:wire(f);
-    h+=rect(a0,a1,ac(s)-sp/2+3,ac(s)+sp/2-3,`rx="4" fill="${HEAT[level(e.m)]}" opacity=".45" pointer-events="none"`);
+    h+=rect(a0,a1,ac(s)-sp/2+3,ac(s)+sp/2-3,`rx="4" fill="${HEAT[level(mEff(e))]}" opacity=".45" pointer-events="none"`);
   }
   // cuerdas
   const W={1:1.2,2:1.6,3:2,4:2.7,5:3.4,6:4.3};
@@ -327,11 +346,13 @@ function renderProg(){
   const seen=Object.keys(P).length;
   if(!seen){h+=`<p class="hint">Al practicar, cada casilla del mástil se irá coloreando según lo bien que la dominas.</p>`}
   else{
-    const weak=[];
-    S.strings.forEach(s=>S.fr.forEach(f=>{const e=P[pk(s,f)];if(e&&e.m<.8)weak.push({s,f,m:e.m})}));
+    const weak=[];let due=0;
+    S.strings.forEach(s=>S.fr.forEach(f=>{const e=P[pk(s,f)];if(!e)return;
+      if(isDue(e))due++;const m=mEff(e);if(m<.8)weak.push({s,f,m})}));
     weak.sort((a,b)=>a.m-b.m);
     h+=`<p class="hint"><span class="sw" style="background:${HEAT.bad}"></span>Floja <span class="sw" style="background:${HEAT.mid}"></span>En progreso <span class="sw" style="background:${HEAT.ok}"></span>Dominada · ${seen} posiciones practicadas</p>`;
-    if(weak.length)h+=`<p class="hint">A repasar: ${weak.slice(0,4).map(w=>`${w.s}ª traste ${w.f} (${name(pcAt(w.s,w.f))})`).join(', ')}</p>`;
+    if(due)h+=`<p class="sess">Hoy toca repasar <b>${due}</b> ${due===1?'posición':'posiciones'} de tu selección: saldrán antes.</p>`;
+    if(weak.length)h+=`<p class="hint">Más flojas: ${weak.slice(0,4).map(w=>`${w.s}ª traste ${w.f} (${name(pcAt(w.s,w.f))})`).join(', ')}</p>`;
     h+=`<button id="resetProg">Borrar progreso</button>`;
   }
   $('#prog').innerHTML=h;
@@ -420,10 +441,20 @@ function finish(ok,chosen,t1=performance.now()){
   saveP();
   if(!ok)retry.push({s:Q.s,f:Q.f,pc:Q.pc,due:qn+2+(Math.random()<.5?1:0)});
   draw();
-  timer=setTimeout(nextQ,ok?400:2200);
+  // tras un fallo no se avanza solo: hay que dar la respuesta correcta (corrección activa)
+  if(ok)timer=setTimeout(nextQ,400);
 }
-function answerName(pc,t1){if(!Q||Q.done)return;play(Q.s,Q.f);finish(pc===Q.pc,pc,t1)}
+// esperando a que se corrija un fallo
+const fixing=()=>!!(Q&&Q.done&&!Q.ok&&!Q.fixed);
+function fix(){Q.fixed=true;draw();timer=setTimeout(nextQ,600)}
+function answerName(pc,t1){
+  if(fixing()){if(pc===Q.pc){play(Q.s,Q.f);fix()}else nope(pc);return}
+  if(!Q||Q.done)return;play(Q.s,Q.f);finish(pc===Q.pc,pc,t1);
+}
+function nope(pc){const b=document.querySelector(`#pad button[data-pc="${pc}"]`);if(!b)return;
+  b.classList.remove('nope');void b.offsetWidth;b.classList.add('nope')}
 function answerFind(f){
+  if(fixing()){play(Q.s,f);if(pcAt(Q.s,f)===Q.pc)fix();return}
   if(!Q||Q.done)return;Q.pick=f;play(Q.s,f);
   const ok=pcAt(Q.s,f)===Q.pc;
   if(!ok){const c=fretsOf(Q.s,Q.pc)[0];setTimeout(()=>{if(onPlay)play(Q.s,c)},550)}
@@ -448,7 +479,8 @@ function draw(){
       :`<div><div class="pt">Encuentra <span class="big">${name(Q.pc)}</span> en la ${Q.s}ª</div><div class="ps">Toca el traste en la cuerda marcada; para la cuerda al aire, el círculo de la cabeza</div></div>`;
   }else{
     const where=S.mode==='name'?`cuerda ${Q.s}ª, traste ${Q.f}`:`cuerda ${Q.s}ª, ${fretTxt(fretsOf(Q.s,Q.pc))}`;
-    p=`<div><div class="pt ${Q.ok?'okc':'badc'}">${Q.ok?'¡Correcto!':'Era'} ${name(Q.pc)}</div><div class="ps">${where}</div></div><button id="skip">Siguiente ›</button>`;
+    const todo=fixing()?` · <b class="fixme">${S.mode==='name'?`pulsa ${name(Q.pc)} para seguir`:'tócala en la cuerda para seguir'}</b>`:'';
+    p=`<div><div class="pt ${Q.ok?'okc':'badc'}">${Q.ok?'¡Correcto!':'Era'} ${name(Q.pc)}</div><div class="ps">${where}${todo}</div></div>${fixing()?'':'<button id="skip">Siguiente ›</button>'}`;
   }
   $('#prompt').innerHTML=p;
   drawBoard();drawBars();
@@ -474,7 +506,7 @@ function drawBoard(){
       if(!Q.ok)fretsOf(Q.s,Q.pc).forEach(f=>markers.push({s:Q.s,f,cls:'ok',label:name(Q.pc)}));
       markers.push({s:Q.s,f:Q.pick,cls:Q.ok?'ok':'bad',label:name(pcAt(Q.s,Q.pick))});
     }
-    o={markers,focus:Q.s,hitStrings:Q.done?[]:[Q.s],hitFrets:findFrets(),ordFor:Q.done&&markers.some(m=>m.f===0)?[]:[1,2,3,4,5,6]};
+    o={markers,focus:Q.s,hitStrings:Q.done&&!fixing()?[]:[Q.s],hitFrets:findFrets(),ordFor:Q.done&&markers.some(m=>m.f===0)?[]:[1,2,3,4,5,6]};
     if(Q.done)o.ordFor=[1,2,3,4,5,6].filter(s=>!(s===Q.s&&markers.some(m=>m.f===0)));
   }
   renderBoard($('#board'),o);
@@ -494,7 +526,7 @@ function drawBars(){
     pd.innerHTML=al.map(pc=>{
       let c='';
       if(Q.done){if(pc===Q.pc)c='ok';else if(pc===Q.chosen)c='bad'}
-      return `<button data-pc="${pc}" class="${c}" ${Q.done?'disabled':''}>${name(pc)}</button>`;
+      return `<button data-pc="${pc}" class="${c}" ${Q.done&&!fixing()?'disabled':''}>${name(pc)}</button>`;
     }).join('');
   }
 }
@@ -523,18 +555,19 @@ document.addEventListener('keydown',e=>{
   const k=e.key;
   if(k==='Escape'){$('#back').click();return}
   if(k==='Enter'||k===' '){
-    if(Q&&Q.done||S.mode==='study'){e.preventDefault();if(Q&&Q.done)nextQ()}
+    if(fixing()){e.preventDefault()}
+    else if(Q&&Q.done||S.mode==='study'){e.preventDefault();if(Q&&Q.done)nextQ()}
     else if(pend){e.preventDefault();commitPend()}
     return;
   }
-  if(S.mode!=='name'||!Q||Q.done)return;
+  if(S.mode!=='name'||!Q||(Q.done&&!fixing()))return;
   const lk=k.toLowerCase();
   if(pend&&(k==='#'||k==='+')){e.preventDefault();commitPend(1);return}
   if(pend&&(lk==='b'||k==='-')){e.preventDefault();commitPend(-1);return}
   if(!(lk in LET))return;
   e.preventDefault();
   if(pend)commitPend();
-  if(!Q||Q.done)return;
+  if(!Q||(Q.done&&!fixing()))return;
   const pc=LET[lk],t=performance.now();
   if(allowed().length<=7){answerName(pc,t);return}
   pend={pc,t,tm:setTimeout(()=>commitPend(),600)};
