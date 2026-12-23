@@ -23,37 +23,51 @@ h1,h2,p{margin:0}
 
 <main id="setup" class="wrap">
 <style>
-#setup h1{font-size:30px;letter-spacing:-.5px}
-#setup .sub{color:var(--mut);margin:2px 0 18px}
+#setup{padding-bottom:84px}
+#setup h1{font-size:24px;letter-spacing:-.5px;margin-bottom:10px}
 #setup section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
-#today{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px}
-#today .tg{flex:1 1 220px}
-#today .tg b{font-size:20px}
-#today .tm{color:var(--mut);font-size:14px}
+/* pestañas: abajo en el móvil, arriba en pantalla grande */
+#tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;justify-content:center;background:rgba(31,26,23,.97);border-top:1px solid var(--line);padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#tabs button{flex:1;max-width:180px;height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;color:var(--mut)}
+#tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#tabs button.on{color:var(--acc);font-weight:600}
+#today .tr{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+#today .tr b{font-size:18px}
+#today .tr span{color:var(--mut);font-size:14px}
+#today .tr span b{color:var(--acc)}
+#today .msg{color:var(--mut);font-size:13px}
+#sel{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:12px 0}
+#sel span{flex:1;min-width:0}
+#sel small{display:block;color:var(--mut);font-size:12px}
+#sel i{font-style:normal;color:var(--acc);font-weight:600;font-size:14px}
+#sel.none b{color:var(--bad)}
+.go{position:sticky;bottom:calc(56px + env(safe-area-inset-bottom));z-index:4;background:linear-gradient(to top,var(--bg) 75%,transparent);padding:6px 0 10px}
+/* panel «Qué practicar» */
+#sheet{position:fixed;inset:0;z-index:10;background:var(--bg);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:0 max(16px,env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+#sheet>div{max-width:1068px;margin:0 auto}
+#sheet .top{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) 0 10px;border-bottom:1px solid var(--line);margin-bottom:8px}
+#sheet .top b{font-size:18px}
+#done{background:var(--acc);color:#1a1208;font-weight:700;border-radius:999px;padding:9px 20px}
+.weekrow{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.weekrow p{font-size:14px;color:var(--mut)}.weekrow p b{color:var(--acc);font-size:18px}
+#heat{overflow-x:auto}
 .bar{height:8px;border-radius:99px;background:var(--card2);overflow:hidden;margin:6px 0 4px}
 .bar i{display:block;height:100%;background:var(--acc);border-radius:inherit;transition:width .3s}
 .bar.done i{background:var(--ok)}
-#today .st{text-align:center;min-width:90px}
-#today .st b{display:block;font-size:30px;line-height:1;color:var(--acc)}
-#today .st span{color:var(--mut);font-size:12px}
 .week{display:flex;gap:6px}
 .week div{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--mut)}
 .week i{width:22px;height:22px;border-radius:50%;background:var(--card2);border:2px solid transparent}
 .week i.part{background:#5a4520}
 .week i.met{background:var(--ok)}
 .week .now i{border-color:var(--acc)}
-#today .msg{flex-basis:100%;color:var(--mut);font-size:13px}
 #setup h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin-bottom:10px;font-weight:600}
-.quick{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 .seg small{opacity:.75;font-size:11px;margin-left:3px}
-.quick button,.seg button{background:var(--card2);border-radius:999px;padding:7px 14px;font-size:14px;color:var(--mut)}
+.seg button{background:var(--card2);border-radius:999px;padding:7px 14px;font-size:14px;color:var(--mut)}
 .hint{color:var(--mut);font-size:13px;margin:8px 0 4px}
 #start:disabled{opacity:.4;cursor:default}
-.modes{display:grid;gap:8px}
-@media(min-width:640px){.modes{grid-template-columns:repeat(2,1fr)}}
-@media(min-width:960px){.modes{grid-template-columns:repeat(4,1fr)}}
-.mode{background:var(--card2);border:2px solid transparent;border-radius:14px;padding:12px;text-align:left}
-.mode b{display:block;font-size:17px}.mode span{color:var(--mut);font-size:14px}
+.modes{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.mode{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px;text-align:left;display:flex;flex-direction:column}
+.mode b{display:block;font-size:17px}.mode span{display:block;color:var(--mut);font-size:13px;line-height:1.3;margin-top:2px}
 .mode.on{border-color:var(--acc);background:#3a2c14}
 .opt{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 0;flex-wrap:wrap}
 .opt>span{font-size:15px}
@@ -67,43 +81,85 @@ h1,h2,p{margin:0}
 #prog .sw:first-child{margin-left:0}
 #resetProg{color:var(--mut);font-size:13px;text-decoration:underline;padding:4px 0}
 #resetProg.sure{color:var(--bad);font-weight:600}
-.primary{width:100%;background:var(--acc);color:#1a1208;font-weight:700;font-size:18px;padding:15px;border-radius:14px;margin:4px 0 12px}
-#ver{color:var(--mut);opacity:.7;font-size:11px;text-align:center;margin-bottom:8px}
+.primary{width:100%;background:var(--acc);color:#1a1208;font-weight:700;font-size:18px;padding:15px;border-radius:14px}
+#ver{color:var(--mut);opacity:.7;font-size:11px;text-align:center;margin:8px 0}
+@media(min-width:720px) and (min-height:501px){
+  #setup{padding-bottom:16px}
+  #tabs{position:static;background:none;border:0;border-bottom:1px solid var(--line);margin-bottom:18px;padding:0}
+  #tabs button{flex:none;flex-direction:row;gap:8px;height:48px;padding:0 20px;font-size:15px;border-bottom:3px solid transparent}
+  #tabs button.on{border-color:var(--acc)}
+  .modes{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .go{position:static}
+}
+/* móviles bajos: que quepa hasta «Qué practicar» sin desplazarse */
+@media (orientation:portrait) and (max-height:620px){
+  #setup{padding-top:10px}
+  #setup [data-page=practice] h1{display:none}
+  #setup section{padding:10px 14px;margin-bottom:8px}
+  .mode{padding:8px 10px}.mode span{font-size:12px}
+  #sel{margin:8px 0;padding:8px 14px}#sel b{font-size:14px}
+  .primary{padding:12px}
+}
+/* móvil apaisado: todo más compacto */
+@media (orientation:landscape) and (max-height:500px){
+  #setup{padding-top:10px;padding-bottom:56px}
+  #setup h1{display:none}
+  #setup section{padding:10px 14px;margin-bottom:8px}
+  #tabs button{height:44px;flex-direction:row;gap:8px}
+  #tabs svg{width:20px;height:20px}
+  .modes{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .mode{padding:8px 12px}
+  #sel{margin:8px 0;padding:7px 14px}
+  .go{bottom:calc(44px + env(safe-area-inset-bottom));padding:2px 0 6px}
+  .primary{padding:9px}
+}
 </style>
+<nav id="tabs" aria-label="Secciones">
+<button data-tab="practice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>Practicar</button>
+<button data-tab="progress"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V4M19 20v-11"/></svg>Progreso</button>
+<button data-tab="options"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg>Ajustes</button>
+</nav>
+
+<div data-page="practice">
 <h1>Diapasón</h1>
-<p class="sub">Aprende las notas de la guitarra eléctrica</p>
-
 <section id="today"></section>
-
-<section>
-<h2>1 · Modo</h2>
 <div class="modes">
-<button class="mode" data-mode="name"><b>Nombrar</b><span>Te marco un punto del mástil y dices qué nota es.</span></button>
-<button class="mode" data-mode="find"><b>Encontrar</b><span>Te doy una nota y una cuerda; tócala en su traste.</span></button>
-<button class="mode" data-mode="mix"><b>Mixto</b><span>Alterna Nombrar y Encontrar: practicas la nota en los dos sentidos.</span></button>
-<button class="mode" data-mode="study"><b>Estudiar</b><span>Mira todas las notas de tus cuerdas y tócalas para oírlas.</span></button>
+<button class="mode" data-mode="name"><b>Nombrar</b><span>Te marco un punto: di qué nota es</span></button>
+<button class="mode" data-mode="find"><b>Encontrar</b><span>Te doy una nota: búscala en la cuerda</span></button>
+<button class="mode" data-mode="mix"><b>Mixto</b><span>Alterna Nombrar y Encontrar</span></button>
+<button class="mode" data-mode="study"><b>Estudiar</b><span>Explora las notas, sin preguntas</span></button>
 </div>
-</section>
+<button id="sel" aria-haspopup="dialog"><span><small>Qué practicar</small><b id="selT"></b></span><i>Cambiar</i></button>
+<div class="go"><button id="start" class="primary">Empezar</button></div>
+</div>
 
+<div data-page="progress" class="hidden">
+<h1>Progreso</h1>
+<div id="prog"></div>
+</div>
+
+<div data-page="options" class="hidden">
+<h1>Ajustes</h1>
 <section>
-<h2>2 · Opciones</h2>
-<div class="opt"><span>Notas</span><div class="seg" data-opt="acc"><button data-val="nat">Naturales</button><button data-val="sharp">Con ♯</button><button data-val="flat">Con ♭</button></div></div>
+<div class="opt"><span>Objetivo diario</span><div class="seg" data-opt="goal"><button data-val="3">3 min</button><button data-val="5">5 min</button><button data-val="10">10 min</button><button data-val="15">15 min</button></div></div>
 <div class="opt"><span>Nombres</span><div class="seg" data-opt="lang"><button data-val="es">Do Re Mi</button><button data-val="en">C D E</button></div></div>
 <div class="opt"><span>Vista</span><div class="seg" data-opt="view"><button data-val="auto">Auto</button><button data-val="v">Vertical</button><button data-val="h">Horizontal</button></div></div>
-<div class="opt"><span>Objetivo diario</span><div class="seg" data-opt="goal"><button data-val="3">3 min</button><button data-val="5">5 min</button><button data-val="10">10 min</button><button data-val="15">15 min</button></div></div>
 <div class="opt"><span>Sonido</span><div class="seg" data-opt="sound"><button data-val="1">Sí</button><button data-val="0">No</button></div></div>
 <div class="opt"><span>Responder tocando la guitarra</span><div class="seg" data-opt="mic"><button data-val="1">Sí</button><button data-val="0">No</button></div></div>
 <p id="micHint" class="hint hidden"></p>
+</section>
+<!-- subir en cada cambio que se publique y anotarlo en CHANGELOG.md -->
+<p id="ver">v1.3.0</p>
+</div>
+
+<div id="sheet" class="hidden" role="dialog" aria-modal="true" aria-label="Qué practicar"><div>
+<div class="top"><b>Qué practicar</b><button id="done">Listo</button></div>
+<div class="opt"><span>Notas</span><div class="seg" data-opt="acc"><button data-val="nat">Naturales</button><button data-val="sharp">Con ♯</button><button data-val="flat">Con ♭</button></div></div>
 <div class="opt"><span>Cuerdas</span><div id="strChips" class="seg"></div></div>
 <div class="opt"><span>Trastes</span><div class="pills"><button data-fa="all">Todos</button><button data-fa="none">Ninguno</button><button data-r="1-12">1–12</button><button data-r="1-5">1–5</button><button data-r="5-9">5–9</button><button data-r="12-22">12–22</button></div></div>
 <p class="hint">Elige un rango o pulsa los números junto al mástil para incluir o quitar trastes sueltos. El 0 es la cuerda al aire: los rangos que empiezan en 1 la incluyen.</p>
 <div id="preview"></div>
-<div id="prog"></div>
-</section>
-
-<button id="start" class="primary">Empezar</button>
-<!-- subir en cada cambio que se publique y anotarlo en CHANGELOG.md -->
-<p id="ver">v1.2.0</p>
+</div></div>
 </main>
 
 <main id="play" class="hidden">
@@ -116,6 +172,7 @@ h1,h2,p{margin:0}
 #back{color:var(--acc);font-weight:600;padding:6px 4px;white-space:nowrap}
 #stats{color:var(--mut);font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .prompt{max-width:1100px;margin:6px auto 0;min-height:52px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+#pad.ghost{visibility:hidden}
 .pt{font-size:20px;font-weight:700}.ps{color:var(--mut);font-size:13px}
 .big{color:var(--acc);font-size:26px}
 .okc{color:var(--ok)}.badc{color:var(--bad)}.midc{color:var(--acc)}
@@ -126,6 +183,7 @@ h1,h2,p{margin:0}
 #mic .lv i{display:block;height:100%;width:100%;background:var(--ok);transform:scaleX(0);transform-origin:left}
 #mic.err{color:var(--bad);cursor:pointer}
 #boardwrap{overflow-x:auto;padding:8px 0}
+@media (orientation:portrait) and (max-width:719px){.prompt{min-height:72px}} /* hueco para la referencia tras un fallo */
 /* móvil apaisado: poca altura, se compacta la cabecera y el teclado de notas */
 @media (orientation:landscape) and (max-height:500px){
   .hud{padding:4px 14px}
@@ -182,7 +240,7 @@ svg.fb{display:block;margin:0 auto;touch-action:manipulation}
 .hit:hover rect{fill:rgba(245,185,66,.16)}
 </style>
 <div class="hud">
-<div class="hudrow"><button id="back">‹ Ajustes</button><div id="stats"></div></div>
+<div class="hudrow"><button id="back">‹ Salir</button><div id="stats"></div></div>
 <div id="prompt" class="prompt"></div>
 <div id="dayBar" class="bar"><i></i></div>
 <button id="mic" class="hidden"><span aria-hidden="true">🎤</span><span class="lv" aria-hidden="true"><i></i></span><span id="micT" role="status"></span></button>
@@ -317,19 +375,22 @@ function addPractice(ms){
   saveD();return justMet;
 }
 const mins=ms=>{const m=ms/60000;return (m<10?m.toFixed(1):Math.round(m)+'').replace('.',',').replace(/,0$/,'')};
+const days=n=>`<b>${n}</b> ${n===1?'día seguido':'días seguidos'}`;
 function renderToday(){
-  const ms=todayMs(),g=goalMs(),met=!!(D.days[dkey(today())]||{}).met,st=streak();
-  const W=['D','L','M','X','J','V','S'];
-  const week=[6,5,4,3,2,1,0].map(i=>{const d=dayBefore(today(),i),e=D.days[dkey(d)]||{};
-    return `<div class="${i?'':'now'}"><i class="${e.met?'met':e.ms?'part':''}" title="${dkey(d)}: ${mins(e.ms||0)} min"></i>${i?W[d.getDay()]:'Hoy'}</div>`}).join('');
-  const msg=met?'Objetivo de hoy cumplido. Puedes seguir o parar: lo que más cuenta es volver mañana.'
-    :st?`Practica hoy ${mins(g-ms)} min más para mantener tu racha.`
-    :'Unos minutos cada día rinden más que una sesión larga a la semana.';
-  $('#today').innerHTML=`<div class="tg"><b>Hoy: ${mins(ms)} / ${mins(g)} min</b>
+  const ms=todayMs(),g=goalMs(),met=!!(D.days[dkey(today())]||{}).met,st=streak(),due=dueN();
+  const msg=met?'Objetivo cumplido. Lo que más cuenta es volver mañana.'
+    :due?`Hoy toca repasar ${due} ${due===1?'posición':'posiciones'}: ${due===1?'saldrá':'saldrán'} antes.`
+    :st?`Practica ${mins(g-ms)} min más para mantener tu racha.`
+    :'Unos minutos cada día rinden más que una sesión larga.';
+  $('#today').innerHTML=`<div class="tr"><b>Hoy: ${mins(ms)} / ${mins(g)} min</b><span>${days(st)}</span></div>
     <div class="bar ${met?'done':''}"><i style="width:${Math.min(100,ms/g*100)}%"></i></div>
-    <div class="week">${week}</div></div>
-    <div class="st"><b>${st}</b><span>${st===1?'día seguido':'días seguidos'}${D.best>st?`<br>récord: ${D.best}`:''}</span></div>
     <p class="msg">${msg}</p>`;
+}
+function weekHtml(){
+  const W=['D','L','M','X','J','V','S'],st=streak();
+  return `<div class="weekrow"><div class="week">`+[6,5,4,3,2,1,0].map(i=>{const d=dayBefore(today(),i),e=D.days[dkey(d)]||{};
+    return `<div class="${i?'':'now'}"><i class="${e.met?'met':e.ms?'part':''}" title="${dkey(d)}: ${mins(e.ms||0)} min"></i>${i?W[d.getDay()]:'Hoy'}</div>`}).join('')+
+    `</div><p>${days(st)}${D.best>st?` · récord: ${D.best}`:''}</p></div>`;
 }
 function drawDay(){
   const g=goalMs(),ms=todayMs();
@@ -364,7 +425,7 @@ function hFlush(){
   try{const os=H.db.transaction('hist','readwrite').objectStore('hist');H.q.splice(0).forEach(r=>os.add(r))}catch(e){}
 }
 function hClear(){H.q=[];if(!H.db)return;try{H.db.transaction('hist','readwrite').objectStore('hist').clear()}catch(e){}}
-// muestra en Opciones cuántas respuestas hay guardadas
+// muestra en Progreso cuántas respuestas hay guardadas
 function hShow(){
   const el=$('#histN');if(!el||!H.db)return;
   try{const r=H.db.transaction('hist').objectStore('hist').count();
@@ -584,7 +645,7 @@ document.addEventListener('click',()=>{if(M.on)audio()});
 
 /* ---------- mástil (SVG) ---------- */
 function renderBoard(el,o={}){
-  const vert=isVert(),N=o.toggles?22:Math.max(12,...S.fr),sp=vert?56:34,pad=vert?34:26,head=vert?70:56;
+  const vert=isVert(),N=o.toggles?22:Math.max(12,...(o.all||S.fr)),sp=vert?56:34,pad=vert?34:26,head=vert?70:56;
   const cum=[0];for(let i=1;i<=N;i++)cum[i]=cum[i-1]+(1-0.015*i);
   const total=vert?42*cum[N]:880,k=total/cum[N];
   const wire=i=>head+cum[i]*k;
@@ -619,22 +680,22 @@ function renderBoard(el,o={}){
   if(o.heat)for(let s=1;s<=6;s++)for(let f=0;f<=N;f++){
     const e=P[pk(s,f)];if(!e)continue;
     const a0=f===0?12:wire(f-1)+1,a1=f===0?head-5:wire(f);
-    h+=rect(a0,a1,ac(s)-sp/2+3,ac(s)+sp/2-3,`rx="4" fill="${HEAT[level(mEff(e))]}" opacity=".45" pointer-events="none"`);
+    h+=rect(a0,a1,Math.max(bS,ac(s)-sp/2+3),Math.min(bE,ac(s)+sp/2-3),`rx="4" fill="${HEAT[level(mEff(e))]}" opacity=".45" pointer-events="none"`);
   }
   // cuerdas
   const W={1:1.2,2:1.6,3:2,4:2.7,5:3.4,6:4.3};
   for(let s=1;s<=6;s++){
-    const on=o.focus?s===o.focus:S.strings.includes(s);
+    const on=o.focus?s===o.focus:o.all||S.strings.includes(s);
     const a0=head-30,a1=head+total+8;
     h+=`<g opacity="${on?1:.28}">`+line(a0,ac(s),a1,ac(s),`stroke="${s>=4?'#9ea3aa':'#e4e6e9'}" stroke-width="${W[s]}"`);
     if(s>=4)h+=line(a0,ac(s),a1,ac(s),`stroke="#e8ebef" stroke-width="${W[s]}" stroke-dasharray="1.2 1.8" opacity=".6"`);
     h+='</g>';
   }
   // trastes no incluidos
-  for(let f=1;f<=N;f++)if(!S.fr.includes(f))h+=rect(wire(f-1),wire(f),bS,bE,'fill="rgba(12,8,5,.62)" pointer-events="none"');
+  if(!o.all)for(let f=1;f<=N;f++)if(!S.fr.includes(f))h+=rect(wire(f-1),wire(f),bS,bE,'fill="rgba(12,8,5,.62)" pointer-events="none"');
   // círculos de cuerda al aire (ordinales)
   (o.ordFor||[]).forEach(s=>{
-    const on=o.focus?s===o.focus:S.strings.includes(s);
+    const on=o.focus?s===o.focus:o.all||S.strings.includes(s);
     h+=`<g class="ord ${o.focus===s?'tgt':''}" opacity="${on?1:.35}">`+circ(head-30,ac(s),13,'')+txt(head-30,ac(s),s+'ª','')+'</g>';
   });
   // marcadores
@@ -657,14 +718,44 @@ function renderBoard(el,o={}){
     }
   });
   // En horizontal el mástil se ajusta al ancho disponible (p. ej. un móvil apaisado).
-  // Solo el de Opciones, con 22 trastes y sus casillas, mantiene un ancho mínimo mayor.
-  const sty=vert?'width:100%;max-width:400px':`width:100%;min-width:${o.toggles?780:560}px;max-width:1100px`;
+  // Solo el de Qué practicar, con 22 trastes y sus casillas, mantiene un ancho mínimo mayor.
+  const sty=vert?`width:100%;max-width:${o.all?300:400}px`:`width:100%;min-width:${o.toggles?780:560}px;max-width:1100px`;
   el.innerHTML=`<svg class="fb${vert?'':' h'}" viewBox="0 0 ${VW} ${VH}" style="${sty}" role="img" aria-label="Diapasón de guitarra eléctrica">${h}</svg>`;
 }
 
 /* ---------- ajustes ---------- */
 // rango de trastes de un botón: los que empiezan en 1 incluyen también el 0 (cuerda al aire)
 const frRange=r=>{const [a,c]=r.split('-').map(Number);return [a===1?0:a,c]};
+// posiciones de la selección a las que ya les toca repaso
+const dueN=()=>S.strings.reduce((n,s)=>n+S.fr.filter(f=>isDue(P[pk(s,f)])).length,0);
+// resumen de lo elegido, p. ej. «6 cuerdas · trastes 0–12 · naturales»
+function selText(){
+  if(!S.fr.length)return 'Elige al menos un traste';
+  const st=[...S.strings].sort((a,b)=>b-a).map(s=>s+'ª'),fr=[];
+  S.fr.forEach(f=>{const l=fr[fr.length-1];if(l&&l[1]===f-1)l[1]=f;else fr.push([f,f])});
+  const ft=fr.map(([a,b])=>a===b?a:a+'–'+b).join(', ');
+  return (st.length===6?'6 cuerdas':st.length===1?st[0]+' cuerda':'Cuerdas '+st.join(' '))+
+    ` · ${S.fr.length===1?'traste':'trastes'} ${ft} · ${{nat:'naturales',sharp:'con ♯',flat:'con ♭'}[S.acc]}`;
+}
+let tab='practice';
+function showTab(t){
+  tab=t;
+  document.querySelectorAll('#setup [data-page]').forEach(d=>d.classList.toggle('hidden',d.dataset.page!==t));
+  document.querySelectorAll('#tabs button').forEach(b=>{const on=b.dataset.tab===t;b.classList.toggle('on',on);
+    if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+  window.scrollTo(0,0);
+}
+/* Volver: el ejercicio y el panel añaden una entrada al historial, para que el gesto o el
+   botón de volver del móvil los cierre en vez de salir de la app. */
+const enter=v=>{try{history.pushState({v},'')}catch(e){}};
+const goBack=()=>{if(history.state&&history.state.v)history.back();else closeTop()};
+function closeTop(){if(onPlay)leave();else if(!$('#sheet').classList.contains('hidden'))closeSheet()}
+window.addEventListener('popstate',closeTop);
+if(history.state&&history.state.v)try{history.replaceState(null,'')}catch(e){} // recarga a mitad de un ejercicio
+function openSheet(){enter('sheet');$('#sheet').classList.remove('hidden');$('#sheet').scrollTop=0;
+  document.body.style.overflow='hidden';$('#done').focus({preventScroll:true})}
+function closeSheet(){$('#sheet').classList.add('hidden');document.body.style.overflow='';$('#sel').focus({preventScroll:true})}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!onPlay&&!$('#sheet').classList.contains('hidden'))goBack()});
 function renderSetup(){
   $('#strChips').innerHTML=[6,5,4,3,2,1].map(s=>`<button class="${S.strings.includes(s)?'on':''}" data-s="${s}" aria-pressed="${S.strings.includes(s)}">${s}ª<small>${name(OPEN[s])}</small></button>`).join('');
   document.querySelectorAll('#setup .mode').forEach(b=>b.classList.toggle('on',b.dataset.mode===S.mode));
@@ -678,6 +769,7 @@ function renderSetup(){
     b.classList.toggle('on',S.fr.join(',')===Array.from({length:c-a+1},(_,i)=>a+i).join(','));
   });
   $('#start').disabled=!S.fr.length;
+  $('#selT').textContent=selText();$('#sel').classList.toggle('none',!S.fr.length);
   $('#micHint').classList.toggle('hidden',!S.mic);
   $('#micHint').textContent=micIssue()||'En Encontrar, y en las preguntas de ese tipo de Mixto, puedes contestar tocando la nota en tu guitarra, con afinación estándar. En Nombrar se contesta en la pantalla. Al empezar se pedirá permiso para el micrófono; el sonido se analiza en tu dispositivo, no se graba ni se envía.';
   renderBoard($('#preview'),{ordFor:[1,2,3,4,5,6],toggles:true,heat:true});
@@ -687,21 +779,25 @@ function renderProg(){
   let h='';
   if(lastSess){
     const avg=secs(lastSess.ms/lastSess.tot);
-    h+=`<p class="sess">Última sesión: <b>${lastSess.ok}/${lastSess.tot}</b> aciertos · media ${avg} s · mejor racha ${lastSess.best}</p>`;
+    h+=`<section><h2>Última sesión</h2><p class="sess"><b>${lastSess.ok}/${lastSess.tot}</b> aciertos · media ${avg} s · mejor racha ${lastSess.best}</p></section>`;
   }
-  const seen=Object.keys(P).length;
-  if(!seen){h+=`<p class="hint">Al practicar, cada casilla del mástil se irá coloreando según lo bien que la dominas.</p>`}
+  const keys=Object.keys(P),seen=keys.length;
+  h+=`<section><h2>Mapa de calor</h2><div id="heat"></div>`;
+  if(!seen)h+=`<p class="hint">Al practicar, cada casilla del mástil se irá coloreando según lo bien que la dominas.</p>`;
   else{
-    const weak=[];let due=0;
-    S.strings.forEach(s=>S.fr.forEach(f=>{const e=P[pk(s,f)];if(!e)return;
-      if(isDue(e))due++;const m=mEff(e);if(m<.8)weak.push({s,f,m})}));
+    const weak=[],due=dueN();
+    S.strings.forEach(s=>S.fr.forEach(f=>{const e=P[pk(s,f)];if(e&&mEff(e)<.8)weak.push({s,f,m:mEff(e)})}));
     weak.sort((a,b)=>a.m-b.m);
-    h+=`<p class="hint"><span class="sw" style="background:${HEAT.bad}"></span>Floja <span class="sw" style="background:${HEAT.mid}"></span>En progreso <span class="sw" style="background:${HEAT.ok}"></span>Dominada · ${seen} posiciones practicadas<span id="histN"></span></p>`;
-    if(due)h+=`<p class="sess">Hoy toca repasar <b>${due}</b> ${due===1?'posición':'posiciones'} de tu selección: saldrán antes.</p>`;
+    h+=`<p class="hint"><span class="sw" style="background:${HEAT.bad}"></span>Floja <span class="sw" style="background:${HEAT.mid}"></span>En progreso <span class="sw" style="background:${HEAT.ok}"></span>Dominada · ${seen} ${seen===1?'posición practicada':'posiciones practicadas'}<span id="histN"></span></p>`;
+    if(due)h+=`<p class="sess">Hoy toca repasar <b>${due}</b> ${due===1?'posición':'posiciones'} de tu selección.</p>`;
     if(weak.length)h+=`<p class="hint">Más flojas: ${weak.slice(0,4).map(w=>`${w.s}ª traste ${w.f} (${name(pcAt(w.s,w.f))})`).join(', ')}</p>`;
-    h+=`<button id="resetProg">Borrar progreso</button>`;
   }
-  $('#prog').innerHTML=h;hShow();
+  h+=`</section><section><h2>Esta semana</h2>${weekHtml()}</section>`;
+  if(seen)h+=`<button id="resetProg">Borrar progreso</button>`;
+  $('#prog').innerHTML=h;
+  // todo lo practicado, aunque quede fuera de la selección actual
+  renderBoard($('#heat'),{ordFor:[1,2,3,4,5,6],heat:true,all:keys.map(k=>+k.split('-')[1])});
+  hShow();
 }
 $('#prog').addEventListener('click',e=>{
   const b=e.target.closest('#resetProg');if(!b)return;
@@ -713,6 +809,9 @@ $('#prog').addEventListener('click',e=>{
 $('#setup').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||b.id==='resetProg')return;
   if(b.id==='start'){if(S.fr.length)start();return}
+  if(b.dataset.tab){showTab(b.dataset.tab);return}
+  if(b.id==='sel'){openSheet();return}
+  if(b.id==='done'){goBack();return}
   if(b.dataset.s){const s=+b.dataset.s,i=S.strings.indexOf(s);
     if(i>=0){if(S.strings.length>1)S.strings.splice(i,1)}else S.strings.push(s);
     S.strings.sort((x,y)=>x-y)}
@@ -741,20 +840,23 @@ function start(){
   askPersist();
   audio();resetStats();filterPc=null;lastTap=null;onPlay=true;retry=[];qn=0;pend=null;kinds=[];
   $('#setup').classList.add('hidden');$('#play').classList.remove('hidden');
-  window.scrollTo(0,0);nextQ();drawDay();
+  enter('play');window.scrollTo(0,0);drawDay();
   $('#mic').classList.toggle('hidden',!micWanted());
+  nextQ();
   // el tiempo que se tarda en dar permiso no cuenta para la primera pregunta
   if(micWanted()){const q=Q;micStart().then(()=>{if(onPlay&&Q===q&&!q.done)q.t0=performance.now()})}
 }
-$('#back').addEventListener('click',()=>{
+$('#back').addEventListener('click',goBack);
+function leave(){
   clearTimeout(timer);clearPend();onPlay=false;micStop();
   if(stats.tot)lastSess={...stats};
-  $('#play').classList.add('hidden');$('#setup').classList.remove('hidden');renderSetup();window.scrollTo(0,0);
-});
+  $('#play').classList.add('hidden');$('#setup').classList.remove('hidden');renderSetup();
+  showTab(stats.tot?'progress':'practice'); // si se ha respondido algo, a ver el resultado
+}
 
 function nextQ(){
   clearTimeout(timer);
-  if(S.mode==='study'){Q=null;draw();return}
+  if(S.mode==='study'){Q=null;draw();fitBoard();return}
   const al=allowed(),prev=Q,cands=[];
   S.strings.forEach(s=>{for(const f of S.fr){const pc=pcAt(s,f);if(al.includes(pc))cands.push({s,f,pc})}});
   let q=null;qn++;
@@ -793,6 +895,7 @@ function nextQ(){
   q.slow=k==='name'?slowFor(P[pk(q.s,q.f)]):Math.min(...fretsOf(q.s,q.pc).map(f=>slowFor(P[pk(q.s,f)])));
   q.kind=k;q.t0=M.arm=performance.now();q.done=false;Q=q;draw();
   if(S.mode==='mix'&&M.on&&!$('#mic').classList.contains('err'))micIdle();
+  fitBoard();
 }
 
 function finish(ok,chosen,t1=performance.now(),mic){
@@ -893,6 +996,31 @@ function draw(){
   }
   $('#prompt').innerHTML=p;
   drawBoard();drawBars();
+  if(Q&&Q.done)reveal();
+}
+
+/* El mástil se ajusta al hueco entre la cabecera y las notas, para verlo entero sin desplazarse.
+   Si quedaría demasiado pequeño (22 trastes, pantallas bajas) se para en un mínimo y, en Nombrar,
+   la página se desplaza hasta el punto. En Encontrar no: daría pistas de dónde está la nota.
+   En Nombrar puede ser algo menor, porque no hay que tocar los trastes.
+   Solo se mide al cambiar de pregunta, para que no cambie de tamaño al responder. */
+let fitW='';
+function fitBoard(){
+  const svg=$('#board svg');if(!svg)return;
+  const [,,w,h]=svg.getAttribute('viewBox').split(' ').map(Number),b=getComputedStyle(document.body),v=isVert();
+  const room=window.innerHeight-parseFloat(b.paddingTop)-parseFloat(b.paddingBottom)
+    -$('.hud').offsetHeight-$('#studyBar').offsetHeight-$('#pad').offsetHeight-(SHORT.matches?8:16);
+  fitW=Math.floor(Math.min(v?400:1100,w*Math.max(v&&S.mode!=='name'?.68:.6,room/h)))+'px';
+  svg.style.maxWidth=fitW;reveal();
+}
+function reveal(){
+  if(S.mode==='study'||kind()!=='name'&&!Q.done)return;
+  const m=[...document.querySelectorAll('#board .m')].pop();if(!m)return;
+  const r=m.getBoundingClientRect(),top=$('.hud').getBoundingClientRect().bottom+6,
+    pad=$('#pad'),bot=(pad.offsetHeight&&!pad.classList.contains('ghost')?pad.getBoundingClientRect().top:window.innerHeight)-6;
+  if(r.bottom>bot)window.scrollBy(0,r.bottom-bot);else if(r.top<top)window.scrollBy(0,r.top-top);
+  const bw=$('#boardwrap'),x=r.left+r.width/2;
+  if(x<20||x>innerWidth-20)bw.scrollLeft+=x-innerWidth/2;
 }
 
 function drawBoard(){
@@ -919,17 +1047,20 @@ function drawBoard(){
     if(Q.done)o.ordFor=[1,2,3,4,5,6].filter(s=>!(s===Q.s&&markers.some(m=>m.f===0)));
   }
   renderBoard($('#board'),o);
+  $('#board svg').style.maxWidth=fitW;
 }
 
 function drawBars(){
   const sb=$('#studyBar'),pd=$('#pad');
   sb.classList.toggle('hidden',S.mode!=='study');
-  pd.classList.toggle('hidden',S.mode==='study'||kind()!=='name');
+  // en Mixto el hueco de las notas se reserva siempre, para que el mástil no cambie de tamaño
+  pd.classList.toggle('hidden',S.mode==='study'||S.mode==='find');
+  pd.classList.toggle('ghost',kind()!=='name');
   if(S.mode==='study'){
     sb.innerHTML=`<button data-pc="all" class="${filterPc===null?'on':''}">Todas</button>`+
       allowed().map(pc=>`<button data-pc="${pc}" class="${filterPc===pc?'on':''}">${name(pc)}</button>`).join('');
   }
-  if(S.mode!=='study'&&kind()==='name'){
+  if(S.mode==='name'||S.mode==='mix'){
     const al=allowed();
     // en móvil apaisado (poca altura) todas las notas en una fila, para no tapar el mástil
     const cols=al.length===7||SHORT.matches?al.length:6;
@@ -986,14 +1117,15 @@ document.addEventListener('keydown',e=>{
 });
 
 const SHORT=matchMedia('(orientation:landscape) and (max-height:500px)');
-SHORT.addEventListener?.('change',()=>{if(onPlay)drawBars()});
+SHORT.addEventListener?.('change',()=>{if(onPlay){drawBars();fitBoard()}});
 let lastVert=isVert();
 window.addEventListener('resize',()=>{
-  if(isVert()===lastVert)return;lastVert=isVert();
-  if(onPlay)draw();else renderSetup();
+  if(isVert()===lastVert){if(onPlay)fitBoard();return} // p. ej. al esconderse la barra de Safari
+  lastVert=isVert();
+  if(onPlay){draw();fitBoard()}else renderSetup();
 });
 
-renderSetup();
+renderSetup();showTab(tab);
 })();
 </script>
 </body>

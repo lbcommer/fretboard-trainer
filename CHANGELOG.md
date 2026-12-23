@@ -8,6 +8,14 @@ Cada cambio que se publica sube el número en `index.html` (`#ver`) y se anota a
 - **Segundo número** (1.**1**.0): funciones nuevas.
 - **Primer número** (**1**.0.0): cambios que rompen algo, como el formato del progreso guardado.
 
+## 1.3.0 · 2026-12-23
+
+- Tres pestañas: Practicar, Progreso y Ajustes. Empezar queda siempre a la vista.
+- Las notas, las cuerdas y los trastes se eligen en el panel «Qué practicar».
+- Al salir de un ejercicio se abre Progreso, con el resultado y el mapa de calor. El mapa muestra todo lo practicado, también fuera de la selección.
+- El mástil se ajusta para verse entero durante el ejercicio. Si no cabe, en Nombrar se desplaza hasta el punto.
+- El gesto o el botón de volver del móvil sale del ejercicio o cierra el panel, en vez de salir de la app.
+
 ## 1.2.0 · 2026-12-23
 
 - Responder con la guitarra solo en Encontrar y en las preguntas de ese tipo de Mixto. En Nombrar bastaba con tocar el punto marcado para acertar sin saber el nombre de la nota.
