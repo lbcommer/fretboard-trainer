@@ -103,7 +103,7 @@ h1,h2,p{margin:0}
 
 <button id="start" class="primary">Empezar</button>
 <!-- subir en cada cambio que se publique y anotarlo en CHANGELOG.md -->
-<p id="ver">v1.1.1</p>
+<p id="ver">v1.2.0</p>
 </main>
 
 <main id="play" class="hidden">
@@ -481,7 +481,10 @@ function detector(sr,onNote){
 
 // M.on: escuchando · M.seq: invalida arranques que llegan tarde · M.arm: solo valen ataques posteriores
 const M={on:false,seq:0,stream:null,nodes:null,tm:null,arm:0,block:0,lock:null};
-const micWanted=()=>S.mic&&S.mode!=='study';
+// Solo en Encontrar (y en sus preguntas dentro de Mixto): en Nombrar bastaría con tocar el punto
+// marcado para acertar sin saber cómo se llama la nota, y contaría como dominada.
+const micWanted=()=>S.mic&&(S.mode==='find'||S.mode==='mix');
+const micIdle=()=>micShow(kind()==='find'?'Escuchando: toca la nota en tu guitarra':'Esta se contesta en la pantalla');
 function micIssue(){
   if(!window.isSecureContext)return 'El navegador solo permite usar el micrófono si abres la app desde una dirección https://';
   const C=window.AudioContext||window.webkitAudioContext;
@@ -517,7 +520,7 @@ async function micStart(){
   if(my!==M.seq){st.getTracks().forEach(t=>t.stop());return} // se salió o se reinició mientras tanto
   M.stream=st;M.on=true;
   st.getAudioTracks()[0].onended=()=>{if(my===M.seq){micStop();micShow('El micrófono se ha desconectado. Pulsa aquí para reintentar',true)}};
-  micWire();micShow('Escuchando: toca la nota en tu guitarra');
+  micWire();micIdle();
   M.arm=performance.now();
   // las manos están en la guitarra: que la pantalla no se apague
   try{const l=await navigator.wakeLock?.request('screen');if(my===M.seq)M.lock=l;else l?.release()}catch(e){}
@@ -537,7 +540,7 @@ function micWire(retried){
     if(ctx.state!=='running'||track.muted){               // interrumpido por el sistema: se reintenta
       if(quiet<t)quiet=t;if(t-tried>1000){tried=t;audio()}micLevel(0);return}
     an.getFloatTimeDomainData(buf);
-    micLevel(det(buf,t));
+    const lv=det(buf,t);micLevel(kind()==='find'?lv:0);
     if(quiet===Infinity)return;
     if(buf.some(v=>v!==0)){                               // ya ha llegado sonido: funciona
       // al encenderse, el zumbido de fondo aparece de golpe y parecería un ataque
@@ -561,10 +564,9 @@ function micStop(){
 }
 // una nota tocada en la guitarra, con su desafinación en semitonos y el momento del ataque
 function heard(n,off,t){
-  if(!onPlay||!Q||t<M.arm||t<M.block||(Q.done&&!fixing()))return;
+  if(!onPlay||!Q||kind()!=='find'||t<M.arm||t<M.block||(Q.done&&!fixing()))return;
   const pc=n%12;
   if(Math.abs(off)>.4){micShow(`Suena entre ${name(pc)} y ${name((pc+(off>0?1:11))%12)}: revisa la afinación`);return}
-  if(kind()==='name'){micShow(`Has tocado ${name(pc)}`);answerName(pc,t,true);return}
   const f=n-MIDI[Q.s];
   // nota correcta pero que no está en esa cuerda y esos trastes: se avisa, sin contarla como fallo
   if(pc===Q.pc&&!fretsOf(Q.s,pc).includes(f)){micShow(`Es ${name(pc)}, pero de otra octava: búscala en la ${Q.s}ª, en los trastes elegidos`);return}
@@ -677,7 +679,7 @@ function renderSetup(){
   });
   $('#start').disabled=!S.fr.length;
   $('#micHint').classList.toggle('hidden',!S.mic);
-  $('#micHint').textContent=micIssue()||'En Nombrar, Encontrar y Mixto puedes contestar tocando la nota en tu guitarra, con afinación estándar. Al empezar se pedirá permiso para el micrófono; el sonido se analiza en tu dispositivo, no se graba ni se envía.';
+  $('#micHint').textContent=micIssue()||'En Encontrar, y en las preguntas de ese tipo de Mixto, puedes contestar tocando la nota en tu guitarra, con afinación estándar. En Nombrar se contesta en la pantalla. Al empezar se pedirá permiso para el micrófono; el sonido se analiza en tu dispositivo, no se graba ni se envía.';
   renderBoard($('#preview'),{ordFor:[1,2,3,4,5,6],toggles:true,heat:true});
   renderProg();renderToday();
 }
@@ -790,6 +792,7 @@ function nextQ(){
   // umbral de velocidad de esta pregunta: el más exigente de sus posiciones
   q.slow=k==='name'?slowFor(P[pk(q.s,q.f)]):Math.min(...fretsOf(q.s,q.pc).map(f=>slowFor(P[pk(q.s,f)])));
   q.kind=k;q.t0=M.arm=performance.now();q.done=false;Q=q;draw();
+  if(S.mode==='mix'&&M.on&&!$('#mic').classList.contains('err'))micIdle();
 }
 
 function finish(ok,chosen,t1=performance.now(),mic){
@@ -817,14 +820,14 @@ function finish(ok,chosen,t1=performance.now(),mic){
 // esperando a que se corrija un fallo
 const fixing=()=>!!(Q&&Q.done&&!Q.ok&&!Q.fixed);
 function fix(){Q.fixed=true;draw();timer=setTimeout(nextQ,600)}
-// mic: respondido con la guitarra; ya se ha oído, así que la app no hace sonar la nota
-function answerName(pc,t1,mic){
-  if(fixing()){if(pc===Q.pc){if(!mic)play(Q.s,Q.f);fix()}else nope(pc);return}
-  if(!Q||Q.done)return;if(!mic)play(Q.s,Q.f);finish(pc===Q.pc,pc,t1,mic);
+function answerName(pc,t1){
+  if(fixing()){if(pc===Q.pc){play(Q.s,Q.f);fix()}else nope(pc);return}
+  if(!Q||Q.done)return;play(Q.s,Q.f);finish(pc===Q.pc,pc,t1);
 }
 function nope(pc){const b=document.querySelector(`#pad button[data-pc="${pc}"]`);if(!b)return;
   b.classList.remove('nope');void b.offsetWidth;b.classList.add('nope')}
-// con la guitarra, f puede caer fuera de la cuerda (nota más grave o más aguda): pc es lo que manda
+// mic: respondido con la guitarra; ya se ha oído, así que la app no hace sonar la nota.
+// Con ella, f puede caer fuera de la cuerda (nota más grave o más aguda): pc es lo que manda
 function answerFind(f,t1,mic,pc=pcAt(Q.s,f)){
   const ok=pc===Q.pc;
   if(fixing()){if(!mic)play(Q.s,f);if(ok)fix();return}
@@ -874,11 +877,11 @@ function draw(){
   }else if(!Q.done||(Q.ok&&!Q.slowAns)){
     // pregunta en curso, o acierto rápido: no se muestra mensaje (basta el verde en el mástil)
     p=kind()==='name'
-      ?`<div><div class="pt">¿Qué nota es?</div><div class="ps">Cuerda ${Q.s}ª, el punto marcado${micWanted()?' · tócala en tu guitarra o elígela abajo':''}${KB?` · teclado: C D E F G A B${allowed().length>7?' (después # o b)':''}`:''}</div></div>`
+      ?`<div><div class="pt">¿Qué nota es?</div><div class="ps">Cuerda ${Q.s}ª, el punto marcado${KB?` · teclado: C D E F G A B${allowed().length>7?' (después # o b)':''}`:''}</div></div>`
       :`<div><div class="pt">Encuentra <span class="big">${name(Q.pc)}</span> en la ${Q.s}ª</div><div class="ps">${micWanted()?'Tócala en tu guitarra o en la cuerda marcada':'Toca el traste en la cuerda marcada; para la cuerda al aire, el círculo de la cabeza'}</div></div>`;
   }else{
     const where=kind()==='name'?`cuerda ${Q.s}ª, traste ${Q.f}`:`cuerda ${Q.s}ª, ${fretTxt(fretsOf(Q.s,Q.pc))}`;
-    const todo=fixing()?` · <b class="fixme">${kind()==='name'?`${micWanted()?'toca o pulsa':'pulsa'} ${name(Q.pc)} para seguir`:'tócala en la cuerda para seguir'}</b>`:'';
+    const todo=fixing()?` · <b class="fixme">${kind()==='name'?`pulsa ${name(Q.pc)} para seguir`:'tócala en la cuerda para seguir'}</b>`:'';
     const head=!Q.ok?'Era':Q.slowAns?'Correcto, pero lento:':'¡Correcto!';
     const cls=!Q.ok?'badc':Q.slowAns?'midc':'okc';
     const time=Q.ok?` · ${secs(Q.ms)} s${Q.slowAns?` (objetivo: ${secs(Q.slow)} s)`:''}`:'';

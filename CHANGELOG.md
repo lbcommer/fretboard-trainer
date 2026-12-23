@@ -8,6 +8,10 @@ Cada cambio que se publica sube el número en `index.html` (`#ver`) y se anota a
 - **Segundo número** (1.**1**.0): funciones nuevas.
 - **Primer número** (**1**.0.0): cambios que rompen algo, como el formato del progreso guardado.
 
+## 1.2.0 · 2026-12-23
+
+- Responder con la guitarra solo en Encontrar y en las preguntas de ese tipo de Mixto. En Nombrar bastaba con tocar el punto marcado para acertar sin saber el nombre de la nota.
+
 ## 1.1.1 · 2026-12-23
 
 - Número de versión al final de Ajustes y este registro.
