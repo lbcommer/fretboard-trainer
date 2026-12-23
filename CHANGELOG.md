@@ -8,6 +8,13 @@ Cada cambio que se publica sube el número en `index.html` (`#ver`) y se anota a
 - **Segundo número** (1.**1**.0): funciones nuevas.
 - **Primer número** (**1**.0.0): cambios que rompen algo, como el formato del progreso guardado.
 
+## 1.4.0 · 2026-12-23
+
+- Pantalla de resultado al pulsar Terminar, con los fallos y las respuestas lentas marcados en el mástil.
+- «Practicar los fallos»: sesión corta que acaba al acertar cada uno dos veces.
+- Al cumplir el objetivo del día, el aviso ofrece terminar.
+- iPhone con isla dinámica: nada queda debajo de la isla ni se desperdicia espacio junto a la barra inferior. Empezar queda al alcance del pulgar.
+
 ## 1.3.0 · 2026-12-23
 
 - Tres pestañas: Practicar, Progreso y Ajustes. Empezar queda siempre a la vista.
