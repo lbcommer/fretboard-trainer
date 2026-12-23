@@ -173,13 +173,14 @@ Cuando las nuevas están en pausa, el marcador de la sesión lo indica («nuevas
 
 **Principio:** el aprendizaje se transfiere mejor cuanto más se parece la práctica a la situación real (procesamiento apropiado para la transferencia).
 
-**En la app:** con la opción «Responder tocando la guitarra» (desactivada por defecto), la nota que tocas es la respuesta en Nombrar, Encontrar y Mixto, y también sirve para corregir un fallo.
+**En la app:** con la opción «Responder tocando la guitarra» (desactivada por defecto), la nota que tocas es la respuesta en Encontrar y en las preguntas de ese tipo de Mixto, y también sirve para corregir un fallo.
 
+- **Por qué no en Nombrar:** la posición ya está marcada, así que bastaría con tocarla para acertar sin recuperar el nombre, y contaría como dominada. No sería práctica de recuperación.
 - **Qué cuenta como respuesta:** solo un ataque nuevo, posterior a la pregunta (`detector()`). La nota anterior, que sigue sonando, no responde a la siguiente, y se descuenta al analizar la nueva.
 - **Tiempo:** cuenta el momento del ataque, no el del reconocimiento (unos 170 ms después), para no penalizar la velocidad.
-- **Octava equivocada en Encontrar:** avisa y no cuenta como fallo.
+- **Octava equivocada:** avisa y no cuenta como fallo.
 - **Sonido:** si respondes con la guitarra, la app no repite la nota.
-- **Historial:** esas respuestas llevan `mic: 1`, para poder ajustarlas aparte.
+- **Historial:** esas respuestas llevan `mic: 1`, para poder ajustarlas aparte. Las de Nombrar con `mic: 1` son de las versiones 1.1.x y conviene descartarlas.
 
 **Limitación:** el micrófono oye la altura, no la cuerda ni el traste, así que no distingue la misma nota tocada en otra cuerda. Los umbrales de «lento» son los mismos que al pulsar en la pantalla, aunque tocar cuesta más. Con la nota anterior aún sonando, puede confundirse si la nueva es justo un armónico suyo, y con mucha distorsión puede no detectar algún ataque.
 

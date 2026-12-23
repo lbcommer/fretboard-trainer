@@ -12,7 +12,7 @@ Herramienta web de una sola página para aprender las notas del diapasón de la 
 - **Dificultad dosificada (regla del 85 %):** si aciertas mucho entran posiciones nuevas; si fallas más de un 25 %, se pausan hasta que consolides las que ya practicas.
 - **Mapa de calor:** en Opciones, cada casilla se colorea en rojo, ámbar o verde según tu dominio, con un resumen de la última sesión y las posiciones a repasar. El progreso se guarda en el navegador y se puede borrar.
 - **Teclado** (modo Nombrar): letras C D E F G A B; con alteraciones, `#` o `b` justo después. Intro o Espacio pasa a la siguiente pregunta y Esc vuelve a Ajustes.
-- **Responder tocando la guitarra** (opcional, desactivado por defecto): en Nombrar, Encontrar y Mixto, el micrófono reconoce la nota que tocas y la toma como respuesta. Ver [más abajo](#responder-tocando-la-guitarra).
+- **Responder tocando la guitarra** (opcional, desactivado por defecto): en Encontrar, el micrófono reconoce la nota que tocas y la toma como respuesta. Ver [más abajo](#responder-tocando-la-guitarra).
 - **Historial:** cada respuesta se guarda en el navegador (IndexedDB) para poder ajustar más adelante los parámetros del aprendizaje con datos reales.
 - Notación C D E o Do Re Mi, notas naturales o con ♯/♭, y sonido opcional.
 - Funciona en móvil y en pantalla grande. No tiene dependencias: abre `index.html`.
@@ -24,7 +24,8 @@ Los principios de la ciencia del aprendizaje que aplica la app, y los pendientes
 Actívalo en **Opciones → Responder tocando la guitarra**. Al pulsar Empezar, el navegador pide permiso para el micrófono. Se puede seguir respondiendo en la pantalla.
 
 - Toca las notas de una en una, con afinación estándar (La = 440 Hz) y mejor con sonido limpio que con distorsión.
-- **Nombrar:** vale la nota en cualquier octava. **Encontrar:** tiene que ser la altura de esa cuerda en los trastes elegidos; si aciertas la nota pero en otra octava, la app avisa y no lo cuenta como fallo.
+- **Dónde:** en Encontrar y en las preguntas de ese tipo de Mixto. Las de Nombrar se contestan en la pantalla: con la guitarra bastaría con tocar el punto marcado, sin saber cómo se llama la nota.
+- **Qué vale:** la altura de esa cuerda en los trastes elegidos; si aciertas la nota pero en otra octava, la app avisa y no lo cuenta como fallo.
 - El micrófono oye la altura, no la cuerda: el La del traste 5 de la 6ª suena igual que la 5ª al aire, y la app no puede distinguirlos.
 - El sonido se analiza en tu dispositivo: no se graba ni se envía.
 - **Hace falta https:** los navegadores solo dan acceso al micrófono en páginas `https://` (o `localhost`). En iPhone y iPad no funciona abriendo el archivo `index.html` directamente.
