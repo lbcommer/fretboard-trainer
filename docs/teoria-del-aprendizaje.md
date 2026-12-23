@@ -26,7 +26,7 @@ El objetivo de la app es doble:
 | Práctica en los dos sentidos, mezclada | Aplicado | Modo Mixto, `kind()` |
 | Anclas y elaboración en la corrección | Aplicado | `anchor()` |
 | Sesiones cortas y diarias, con racha | Aplicado | `addPractice()`, `streak()` |
-| Transferencia al instrumento real | Pendiente | |
+| Transferencia al instrumento real | Aplicado (opcional) | `heard()`, `detector()`, `pitch()` |
 | Ajustar los parámetros con datos | Pendiente | |
 
 ## Lo que ya aplicamos
@@ -69,7 +69,7 @@ El objetivo de la app es doble:
 - **Prioridad:** las posiciones a las que ya les toca repaso pesan más al elegir pregunta, así que salen antes.
 - **Visible en Opciones:** el mapa de calor muestra el dominio actual, no el histórico, y aparece «Hoy toca repasar N posiciones».
 
-**Limitación:** el factor de 2,5, el 90 % y los 180 días son valores razonables, no ajustados con datos de usuarios. Ver el pendiente 2.
+**Limitación:** el factor de 2,5, el 90 % y los 180 días son valores razonables, no ajustados con datos de usuarios. Ver el pendiente 1.
 
 ### 6. Práctica adaptativa: insistir en lo flojo
 
@@ -169,19 +169,25 @@ Cuando las nuevas están en pausa, el marcador de la sesión lo indica («nuevas
 
 **Limitación:** todo se guarda en el navegador. Si practicas en dos dispositivos, cada uno lleva su propia racha.
 
+### 16. Transferencia al instrumento real
+
+**Principio:** el aprendizaje se transfiere mejor cuanto más se parece la práctica a la situación real (procesamiento apropiado para la transferencia).
+
+**En la app:** con la opción «Responder tocando la guitarra» (desactivada por defecto), la nota que tocas es la respuesta en Nombrar, Encontrar y Mixto, y también sirve para corregir un fallo.
+
+- **Qué cuenta como respuesta:** solo un ataque nuevo, posterior a la pregunta (`detector()`). La nota anterior, que sigue sonando, no responde a la siguiente, y se descuenta al analizar la nueva.
+- **Tiempo:** cuenta el momento del ataque, no el del reconocimiento (unos 170 ms después), para no penalizar la velocidad.
+- **Octava equivocada en Encontrar:** avisa y no cuenta como fallo.
+- **Sonido:** si respondes con la guitarra, la app no repite la nota.
+- **Historial:** esas respuestas llevan `mic: 1`, para poder ajustarlas aparte.
+
+**Limitación:** el micrófono oye la altura, no la cuerda ni el traste, así que no distingue la misma nota tocada en otra cuerda. Los umbrales de «lento» son los mismos que al pulsar en la pantalla, aunque tocar cuesta más. Con la nota anterior aún sonando, puede confundirse si la nueva es justo un armónico suyo, y con mucha distorsión puede no detectar algún ataque.
+
 ## Lo que queda pendiente
 
 Ordenado por la relación entre impacto esperado y esfuerzo.
 
-### 1. Transferencia al instrumento real
-
-**Principio:** el aprendizaje se transfiere mejor cuanto más se parece la práctica a la situación real (procesamiento apropiado para la transferencia).
-
-**Idea:** un modo en el que la app pide una nota y el usuario la toca en su guitarra; el micrófono detecta la altura y comprueba la respuesta.
-
-**Coste:** alto. Además, el micrófono no funciona en la vista previa de Claude, solo al abrir la app directamente.
-
-### 2. Ajustar los parámetros con datos
+### 1. Ajustar los parámetros con datos
 
 **Principio:** algoritmos modernos como FSRS ajustan los intervalos a la memoria de cada persona a partir de su historial.
 
