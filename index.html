@@ -91,6 +91,8 @@ h1,h2,p{margin:0}
 <div class="opt"><span>Vista</span><div class="seg" data-opt="view"><button data-val="auto">Auto</button><button data-val="v">Vertical</button><button data-val="h">Horizontal</button></div></div>
 <div class="opt"><span>Objetivo diario</span><div class="seg" data-opt="goal"><button data-val="3">3 min</button><button data-val="5">5 min</button><button data-val="10">10 min</button><button data-val="15">15 min</button></div></div>
 <div class="opt"><span>Sonido</span><div class="seg" data-opt="sound"><button data-val="1">Sí</button><button data-val="0">No</button></div></div>
+<div class="opt"><span>Responder tocando la guitarra</span><div class="seg" data-opt="mic"><button data-val="1">Sí</button><button data-val="0">No</button></div></div>
+<p id="micHint" class="hint hidden"></p>
 <div class="opt"><span>Cuerdas</span><div id="strChips" class="seg"></div></div>
 <div class="opt"><span>Trastes</span><div class="pills"><button data-fa="all">Todos</button><button data-fa="none">Ninguno</button><button data-r="1-12">1–12</button><button data-r="1-5">1–5</button><button data-r="5-9">5–9</button><button data-r="12-22">12–22</button></div></div>
 <p class="hint">Elige un rango o pulsa los números junto al mástil para incluir o quitar trastes sueltos. El 0 es la cuerda al aire: los rangos que empiezan en 1 la incluyen.</p>
@@ -116,6 +118,10 @@ h1,h2,p{margin:0}
 .okc{color:var(--ok)}.badc{color:var(--bad)}.midc{color:var(--acc)}
 .anc{font-size:13px;color:var(--tx);margin-top:2px}.anc::before{content:"Referencia: ";color:var(--acc);font-weight:600}
 #skip{background:var(--card2);border-radius:10px;padding:8px 12px;font-size:14px;white-space:nowrap}
+#mic{display:flex;align-items:center;gap:8px;width:100%;max-width:1100px;margin:4px auto 0;padding:2px 0;font-size:12px;color:var(--mut);text-align:left;cursor:default}
+#mic .lv{flex:none;width:48px;height:6px;border-radius:99px;background:var(--card2);overflow:hidden}
+#mic .lv i{display:block;height:100%;width:100%;background:var(--ok);transform:scaleX(0);transform-origin:left}
+#mic.err{color:var(--bad);cursor:pointer}
 #boardwrap{overflow-x:auto;padding:8px 0}
 /* móvil apaisado: poca altura, se compacta la cabecera y el teclado de notas */
 @media (orientation:landscape) and (max-height:500px){
@@ -123,6 +129,9 @@ h1,h2,p{margin:0}
   .prompt{margin-top:2px;min-height:40px}
   .pt{font-size:17px}.big{font-size:21px}
   #skip{padding:6px 10px}
+  #mic{position:absolute;top:8px;left:50%;transform:translateX(-50%);width:auto;max-width:46%;margin:0}
+  #micT{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #mic.err #micT{white-space:normal}
   #boardwrap{padding:4px 0}
   #studyBar,#pad{padding-top:4px;padding-bottom:calc(6px + env(safe-area-inset-bottom))}
   #pad button{height:42px;font-size:15px;padding:0}
@@ -173,6 +182,7 @@ svg.fb{display:block;margin:0 auto;touch-action:manipulation}
 <div class="hudrow"><button id="back">‹ Ajustes</button><div id="stats"></div></div>
 <div id="prompt" class="prompt"></div>
 <div id="dayBar" class="bar"><i></i></div>
+<button id="mic" class="hidden"><span aria-hidden="true">🎤</span><span class="lv" aria-hidden="true"><i></i></span><span id="micT" role="status"></span></button>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="boardwrap"><div id="board"></div></div>
@@ -185,6 +195,7 @@ svg.fb{display:block;margin:0 auto;touch-action:manipulation}
 'use strict';
 const $=s=>document.querySelector(s);
 const OPEN={1:4,2:11,3:7,4:2,5:9,6:4};            // clase de nota de cada cuerda al aire (Do=0)
+const MIDI={1:64,2:59,3:55,4:50,5:45,6:40};         // nota MIDI de cada cuerda al aire
 const FREQ={1:329.63,2:246.94,3:196,4:146.83,5:110,6:82.41};
 const NATS=[0,2,4,5,7,9,11];
 const NAMES={
@@ -193,7 +204,7 @@ const NAMES={
   en:{sharp:['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'],
       flat:['C','D♭','D','E♭','E','F','G♭','G','A♭','A','B♭','B']}
 };
-const DEF={strings:[1,2,3,4,5,6],mode:'name',v:4,fr:[0,1,2,3,4,5,6,7,8,9,10,11,12],acc:'nat',lang:'en',view:'auto',sound:true,goal:5};
+const DEF={strings:[1,2,3,4,5,6],mode:'name',v:4,fr:[0,1,2,3,4,5,6,7,8,9,10,11,12],acc:'nat',lang:'en',view:'auto',sound:true,mic:false,goal:5};
 let S={...DEF};
 try{const j=JSON.parse(localStorage.getItem('diapason-v1')||'null');if(j){
   if((j.v||0)<3)delete j.fr;
@@ -333,6 +344,7 @@ function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('show')
      t: fecha (ms) · k: 'n' (Nombrar) o 'f' (Encontrar) · mix: 1 si era modo Mixto
      s: cuerda · f: traste preguntado (Nombrar) o tocado (Encontrar) · pc: nota pedida (0-11)
      ok: 1/0 · ms: tiempo de respuesta · thr: umbral de «lento» que tenía
+     mic: 1 si se respondió tocando la guitarra (f es null si lo tocado no cabe en el mástil visible)
    Si IndexedDB no está disponible, la app funciona igual sin historial. */
 const H={db:null,q:[],off:false};
 function hOpen(){
@@ -362,9 +374,11 @@ function askPersist(){if(persistAsked)return;persistAsked=true;try{navigator.sto
 
 /* ---------- sonido ---------- */
 let AC=null;
-function audio(){try{if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(C)AC=new C()}if(AC&&AC.state==='suspended')AC.resume()}catch(e){}return AC}
+function audio(){try{if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(C)AC=new C()}// en iOS, además de «suspended» existe «interrupted» (llamada, bloqueo, Siri…)
+  if(AC&&AC.state!=='running')AC.resume().catch(()=>{})}catch(e){}return AC}
 function play(s,f){
   if(!S.sound)return;const ctx=audio();if(!ctx)return;
+  M.block=performance.now()+350; // que el micrófono no tome por respuesta el sonido de la propia app
   try{
     const fr=FREQ[s]*Math.pow(2,f/12),t=ctx.currentTime;
     const g=ctx.createGain(),flt=ctx.createBiquadFilter();
@@ -379,6 +393,189 @@ function play(s,f){
     flt.connect(g);g.connect(ctx.destination);
   }catch(e){}
 }
+
+/* ---------- micrófono: responder tocando la guitarra ----------
+   Todo se analiza en el dispositivo; el audio no se graba ni se envía.
+   Una respuesta nace siempre de un ataque (subida brusca del volumen o de los agudos, por
+   el golpe de púa): así la nota anterior, que sigue sonando, no responde a la siguiente. */
+// Altura por autocorrelación normalizada (método de McLeod). Devuelve la nota MIDI
+// con decimales, o null si no hay una altura clara entre Mi2 (6ª al aire) y Re6 (1ª, traste 22).
+// Usa el tramo final de buf: PWIN + 1/PMIN segundos.
+const PMIN=76,PMAX=1260,PWIN=.05,PCLEAR=.88;
+function pitch(buf,sr){
+  const d=Math.max(1,Math.round(sr/24000)),fs=sr/d;       // a unos 24 kHz sobra y cuesta 4 veces menos
+  const W=Math.round(PWIN*fs),T=Math.ceil(fs/PMIN)+1,n=W+T,o=buf.length-n*d;
+  if(o<0)return null;
+  const x=new Float32Array(n);
+  for(let i=0;i<n;i++){let a=0;for(let j=0;j<d;j++)a+=buf[o+i*d+j];x[i]=a/d}
+  let e0=0;for(let i=0;i<W;i++)e0+=x[i]*x[i];
+  if(!e0)return null;
+  const c=new Float32Array(T);let e=e0;
+  for(let t=0;t<T;t++){
+    let a=0;for(let i=0;i<W;i++)a+=x[i]*x[i+t];
+    c[t]=2*a/(e0+e);e+=x[W+t]*x[W+t]-x[t]*x[t];
+  }
+  // máximo de cada lóbulo positivo, saltando el de retardo 0
+  let t=1;while(t<T&&c[t]>0)t++;
+  // se interpola la cima: en notas agudas cae entre dos muestras y parecería más baja
+  const pk=[];let best=0;
+  while(t<T-1){
+    while(t<T-1&&c[t]<=0)t++;
+    let m=0;while(t<T-1&&c[t]>0){if(c[t]>c[t-1]&&c[t]>=c[t+1]&&(!m||c[t]>c[m]))m=t;t++}
+    if(m){const a=c[m-1],b=c[m],z=c[m+1],u=(a-z)/(2*(a-2*b+z)||1),v=b-(a-z)*u/4;
+      pk.push({t:m+u,v});best=Math.max(best,v)}
+  }
+  if(best<PCLEAR)return null;
+  const f=fs/pk.find(m=>m.v>=best*.92).t;                 // el primero casi tan alto: evita octavas de menos
+  return f<PMIN||f>PMAX?null:69+12*Math.log2(f/440);
+}
+const rms=(x,a,b)=>{let e=0;for(let i=a;i<b;i++)e+=x[i]*x[i];return Math.sqrt(e/(b-a))};
+// Quita de la señal una nota que ya sonaba (y sus armónicos) restando la señal un periodo antes
+function without(buf,sr,note){
+  const T=sr/(440*Math.pow(2,(note-69)/12)),k=Math.floor(T),q=T-k,n=buf.length-k-1,y=new Float32Array(n);
+  for(let i=0;i<n;i++)y[i]=buf[i+k+1]-(1-q)*buf[i+1]-q*buf[i];
+  return y;
+}
+// Detector: recibe el audio reciente en cada tic y llama a onNote(nota, desafinación, t del ataque)
+function detector(sr,onNote){
+  const MIN=.0015,RISE=1.8,WAIT=(PWIN+1/PMIN)*1000+25,LEN=Math.round(sr*.021);
+  let hist=[],lastOn=-1e9,cand=null,ref=0,refT=0;
+  return (buf,t)=>{
+    const L=buf.length,lv=rms(buf,L-LEN,L);
+    // agudos: los de una nota se apagan enseguida, así que delatan un ataque aunque el volumen no suba
+    let hf=0;for(let i=L-LEN;i<L;i++){const v=buf[i]-buf[i-1];hf+=v*v}hf=Math.sqrt(hf/LEN);
+    if(t-lastOn<100)hist=[];                              // el ataque aún crece: no es otro
+    while(hist.length&&t-hist[0].t>150)hist.shift();
+    const base=Math.min(...hist.map(h=>h.lv));            // sin historial es Infinity: no hay ataque
+    if(lv>MIN&&(lv>RISE*base||hf>RISE*Math.min(...hist.map(h=>h.hf)))){
+      // qué sonaba justo antes del ataque, para poder descontarlo
+      const old=buf.subarray(0,L-Math.round(sr*.05)),ol=rms(old,old.length-LEN,old.length);
+      lastOn=t;cand={t:t-10,base,run:[],old:ol>MIN/2&&ol>lv*.03?pitch(old,sr):null};hist=[];
+    }
+    hist.push({t,lv,hf});
+    if(!cand)return lv;
+    if(lv<MIN||t-cand.t>800){cand=null;return lv}
+    // hasta aquí la ventana de análisis aún contiene lo anterior al ataque
+    if(t-cand.t<WAIT+(cand.old===null?0:1000/PMIN))return lv;
+    let x=buf;
+    if(cand.old!==null){const y=without(buf,sr,cand.old),n=Math.round(sr*PWIN);
+      if(rms(y,y.length-n,y.length)>.25*rms(buf,L-n,L))x=y;
+      // no queda casi nada: es la misma nota. Sin subida de volumen no se ha vuelto a tocar (un roce, un golpe)
+      else if(lv<1.4*cand.base){cand=null;return lv}}
+    const p=pitch(x,sr),run=cand.run;
+    if(p===null||(run.length&&Math.abs(p-run[run.length-1])>.3))run.length=0;
+    if(p!==null)run.push(p);
+    if(run.length<3)return lv;
+    // mucho más flojo que la nota anterior: cuerda que suena sola al levantar el dedo
+    const c=cand;cand=null;
+    if(lv<.2*ref*Math.pow(.5,(t-refT)/2000))return lv;
+    ref=lv;refT=t;
+    const m=run.slice().sort((x,y)=>x-y)[run.length>>1],n=Math.round(m);
+    onNote(n,m-n,c.t);
+    return lv;
+  };
+}
+
+// M.on: escuchando · M.seq: invalida arranques que llegan tarde · M.arm: solo valen ataques posteriores
+const M={on:false,seq:0,stream:null,nodes:null,tm:null,arm:0,block:0,lock:null};
+const micWanted=()=>S.mic&&S.mode!=='study';
+function micIssue(){
+  if(!window.isSecureContext)return 'El navegador solo permite usar el micrófono si abres la app desde una dirección https://';
+  const C=window.AudioContext||window.webkitAudioContext;
+  if(!navigator.mediaDevices?.getUserMedia||!C||!window.AnalyserNode?.prototype.getFloatTimeDomainData)return 'Este navegador no permite reconocer notas con el micrófono. En iPhone y iPad hace falta iOS 14.5 o posterior';
+  return '';
+}
+function micShow(t,err){
+  $('#mic').classList.toggle('hidden',!micWanted());
+  $('#mic').classList.toggle('err',!!err);$('#micT').textContent=t;
+  if(err)micLevel(0);
+}
+function micLevel(l){$('#mic .lv i').style.transform=`scaleX(${l>0?Math.min(1,Math.max(0,1+Math.log10(l*5)/2)).toFixed(2):0})`}
+const session=t=>{try{if(navigator.audioSession)navigator.audioSession.type=t}catch(e){}};
+// Llamar desde un gesto (Empezar, reintentar): iOS lo exige para arrancar el audio
+async function micStart(){
+  micStop();
+  const my=++M.seq,bad=micIssue();
+  if(bad){micShow(bad,true);return}
+  micShow('Activando el micrófono…');
+  session('play-and-record');audio();
+  let st;
+  try{
+    // sin el tratamiento de voz del móvil: recorta las notas largas y en iOS baja el volumen
+    st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+  }catch(e){
+    if(my!==M.seq)return;
+    session('auto');
+    micShow((e.name==='NotAllowedError'||e.name==='SecurityError')?'Sin permiso para el micrófono. Permítelo en los ajustes del sitio en el navegador y pulsa aquí'
+      :e.name==='NotFoundError'?'No se encuentra ningún micrófono. Pulsa aquí para reintentar'
+      :'No se pudo activar el micrófono. Pulsa aquí para reintentar',true);
+    return;
+  }
+  if(my!==M.seq){st.getTracks().forEach(t=>t.stop());return} // se salió o se reinició mientras tanto
+  M.stream=st;M.on=true;
+  st.getAudioTracks()[0].onended=()=>{if(my===M.seq){micStop();micShow('El micrófono se ha desconectado. Pulsa aquí para reintentar',true)}};
+  micWire();micShow('Escuchando: toca la nota en tu guitarra');
+  M.arm=performance.now();
+  // las manos están en la guitarra: que la pantalla no se apague
+  try{const l=await navigator.wakeLock?.request('screen');if(my===M.seq)M.lock=l;else l?.release()}catch(e){}
+}
+function micWire(retried){
+  const ctx=audio(),src=ctx.createMediaStreamSource(M.stream),hp=ctx.createBiquadFilter(),an=ctx.createAnalyser(),g=ctx.createGain();
+  hp.type='highpass';hp.frequency.value=60;
+  an.fftSize=ctx.sampleRate>50000?16384:ctx.sampleRate>24000?8192:4096;g.gain.value=0;
+  // con salida muda al destino: Safari no procesa los nodos que no llegan a él
+  src.connect(hp);hp.connect(an);an.connect(g);g.connect(ctx.destination);
+  M.nodes=[src,hp,an,g];                                  // con referencia, para que Safari no los libere
+  const buf=new Float32Array(an.fftSize),det=detector(ctx.sampleRate,heard),track=M.stream.getAudioTracks()[0];
+  let quiet=performance.now(),tried=quiet;
+  clearInterval(M.tm);
+  M.tm=setInterval(()=>{
+    const t=performance.now();
+    if(ctx.state!=='running'||track.muted){               // interrumpido por el sistema: se reintenta
+      if(quiet<t)quiet=t;if(t-tried>1000){tried=t;audio()}micLevel(0);return}
+    an.getFloatTimeDomainData(buf);
+    micLevel(det(buf,t));
+    if(quiet===Infinity)return;
+    if(buf.some(v=>v!==0)){                               // ya ha llegado sonido: funciona
+      // al encenderse, el zumbido de fondo aparece de golpe y parecería un ataque
+      if(t-quiet<1000)M.block=Math.max(M.block,t+300);
+      quiet=Infinity;return}
+    // Ni una muestra distinta de cero desde el principio: en iOS pasa si cambia la frecuencia de
+    // muestreo del equipo al abrir el micrófono. Se rehace el contexto de audio una vez; si sigue
+    // igual se avisa, pero sin dejar de escuchar (hay micrófonos que dan silencio absoluto).
+    if(t-quiet<2000)return;
+    quiet=Infinity;
+    if(!retried){M.nodes.forEach(n=>n.disconnect());AC=null;ctx.close().catch(()=>{});micWire(true)}
+    else micShow('No llega sonido del micrófono. Si tocas y no responde, pulsa aquí para reintentar',true);
+  },25);
+}
+function micStop(){
+  M.seq++;clearInterval(M.tm);
+  if(M.nodes)M.nodes.forEach(n=>n.disconnect());
+  if(M.stream){M.stream.getTracks().forEach(t=>t.stop());session('auto')}
+  M.lock?.release().catch(()=>{});
+  M.on=false;M.stream=M.nodes=M.lock=null;
+}
+// una nota tocada en la guitarra, con su desafinación en semitonos y el momento del ataque
+function heard(n,off,t){
+  if(!onPlay||!Q||t<M.arm||t<M.block||(Q.done&&!fixing()))return;
+  const pc=n%12;
+  if(Math.abs(off)>.4){micShow(`Suena entre ${name(pc)} y ${name((pc+(off>0?1:11))%12)}: revisa la afinación`);return}
+  if(kind()==='name'){micShow(`Has tocado ${name(pc)}`);answerName(pc,t,true);return}
+  const f=n-MIDI[Q.s];
+  // nota correcta pero que no está en esa cuerda y esos trastes: se avisa, sin contarla como fallo
+  if(pc===Q.pc&&!fretsOf(Q.s,pc).includes(f)){micShow(`Es ${name(pc)}, pero de otra octava: búscala en la ${Q.s}ª, en los trastes elegidos`);return}
+  micShow(`Has tocado ${name(pc)}`);
+  answerFind(f,t,true,pc);
+}
+$('#mic').addEventListener('click',()=>{if($('#mic').classList.contains('err'))micStart()});
+// En segundo plano se suelta el micrófono (iOS lo corta igualmente) y al volver se recupera
+document.addEventListener('visibilitychange',()=>{
+  if(!onPlay||!micWanted())return;
+  if(document.hidden){if(M.on)micStop()}else if(!M.on)micStart();
+});
+// si iOS no deja reanudar el audio solo, basta con tocar cualquier punto de la pantalla
+document.addEventListener('click',()=>{if(M.on)audio()});
 
 /* ---------- mástil (SVG) ---------- */
 function renderBoard(el,o={}){
@@ -467,7 +664,7 @@ function renderSetup(){
   $('#strChips').innerHTML=[6,5,4,3,2,1].map(s=>`<button class="${S.strings.includes(s)?'on':''}" data-s="${s}" aria-pressed="${S.strings.includes(s)}">${s}ª<small>${name(OPEN[s])}</small></button>`).join('');
   document.querySelectorAll('#setup .mode').forEach(b=>b.classList.toggle('on',b.dataset.mode===S.mode));
   document.querySelectorAll('#setup .seg[data-opt]').forEach(sg=>{
-    const cur=sg.dataset.opt==='sound'?(S.sound?'1':'0'):String(S[sg.dataset.opt]);
+    const cur=sg.dataset.opt==='sound'||sg.dataset.opt==='mic'?(S[sg.dataset.opt]?'1':'0'):String(S[sg.dataset.opt]);
     sg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.val===cur));
   });
   document.querySelectorAll('#setup .pills button').forEach(b=>{
@@ -476,6 +673,8 @@ function renderSetup(){
     b.classList.toggle('on',S.fr.join(',')===Array.from({length:c-a+1},(_,i)=>a+i).join(','));
   });
   $('#start').disabled=!S.fr.length;
+  $('#micHint').classList.toggle('hidden',!S.mic);
+  $('#micHint').textContent=micIssue()||'En Nombrar, Encontrar y Mixto puedes contestar tocando la nota en tu guitarra, con afinación estándar. Al empezar se pedirá permiso para el micrófono; el sonido se analiza en tu dispositivo, no se graba ni se envía.';
   renderBoard($('#preview'),{ordFor:[1,2,3,4,5,6],toggles:true,heat:true});
   renderProg();renderToday();
 }
@@ -516,7 +715,7 @@ $('#setup').addEventListener('click',e=>{
   else if(b.dataset.fa){S.fr=b.dataset.fa==='all'?Array.from({length:23},(_,i)=>i):[]}
   else if(b.dataset.mode){S.mode=b.dataset.mode}
   else if(b.closest('.seg')){const o=b.closest('.seg').dataset.opt,v=b.dataset.val;
-    S[o]=o==='sound'?v==='1':o==='goal'?+v:v;if(o==='sound'&&S.sound)audio()}
+    S[o]=o==='sound'||o==='mic'?v==='1':o==='goal'?+v:v;if(o==='sound'&&S.sound)audio()}
   save();renderSetup();
 });
 
@@ -538,9 +737,12 @@ function start(){
   audio();resetStats();filterPc=null;lastTap=null;onPlay=true;retry=[];qn=0;pend=null;kinds=[];
   $('#setup').classList.add('hidden');$('#play').classList.remove('hidden');
   window.scrollTo(0,0);nextQ();drawDay();
+  $('#mic').classList.toggle('hidden',!micWanted());
+  // el tiempo que se tarda en dar permiso no cuenta para la primera pregunta
+  if(micWanted()){const q=Q;micStart().then(()=>{if(onPlay&&Q===q&&!q.done)q.t0=performance.now()})}
 }
 $('#back').addEventListener('click',()=>{
-  clearTimeout(timer);clearPend();onPlay=false;
+  clearTimeout(timer);clearPend();onPlay=false;micStop();
   if(stats.tot)lastSess={...stats};
   $('#play').classList.add('hidden');$('#setup').classList.remove('hidden');renderSetup();window.scrollTo(0,0);
 });
@@ -584,16 +786,16 @@ function nextQ(){
   }
   // umbral de velocidad de esta pregunta: el más exigente de sus posiciones
   q.slow=k==='name'?slowFor(P[pk(q.s,q.f)]):Math.min(...fretsOf(q.s,q.pc).map(f=>slowFor(P[pk(q.s,f)])));
-  q.kind=k;q.t0=performance.now();q.done=false;Q=q;draw();
+  q.kind=k;q.t0=M.arm=performance.now();q.done=false;Q=q;draw();
 }
 
-function finish(ok,chosen,t1=performance.now()){
-  const ms=t1-Q.t0;
+function finish(ok,chosen,t1=performance.now(),mic){
+  const ms=t1-Q.t0;M.arm=performance.now();
   Q.done=true;Q.ok=ok;Q.chosen=chosen;
   stats.tot++;stats.ms+=ms;
   stats.recent.push(ok);if(stats.recent.length>RECENT)stats.recent.shift();
   hAdd({t:Date.now(),k:Q.kind==='name'?'n':'f',mix:S.mode==='mix'?1:0,s:Q.s,f:Q.kind==='name'?Q.f:Q.pick,
-    pc:Q.pc,ok:ok?1:0,ms:Math.round(ms),thr:Q.slow});
+    pc:Q.pc,ok:ok?1:0,ms:Math.round(ms),thr:Q.slow,...(mic?{mic:1}:{})});
   if(addPractice(ms)){const st=streak();
     toast(`¡Objetivo de hoy cumplido! ${st===1?'Primer día de racha':`Racha: ${st} días seguidos`}`)}
   if(ok){stats.ok++;stats.streak++;stats.best=Math.max(stats.best,stats.streak)}else stats.streak=0;
@@ -612,18 +814,20 @@ function finish(ok,chosen,t1=performance.now()){
 // esperando a que se corrija un fallo
 const fixing=()=>!!(Q&&Q.done&&!Q.ok&&!Q.fixed);
 function fix(){Q.fixed=true;draw();timer=setTimeout(nextQ,600)}
-function answerName(pc,t1){
-  if(fixing()){if(pc===Q.pc){play(Q.s,Q.f);fix()}else nope(pc);return}
-  if(!Q||Q.done)return;play(Q.s,Q.f);finish(pc===Q.pc,pc,t1);
+// mic: respondido con la guitarra; ya se ha oído, así que la app no hace sonar la nota
+function answerName(pc,t1,mic){
+  if(fixing()){if(pc===Q.pc){if(!mic)play(Q.s,Q.f);fix()}else nope(pc);return}
+  if(!Q||Q.done)return;if(!mic)play(Q.s,Q.f);finish(pc===Q.pc,pc,t1,mic);
 }
 function nope(pc){const b=document.querySelector(`#pad button[data-pc="${pc}"]`);if(!b)return;
   b.classList.remove('nope');void b.offsetWidth;b.classList.add('nope')}
-function answerFind(f){
-  if(fixing()){play(Q.s,f);if(pcAt(Q.s,f)===Q.pc)fix();return}
-  if(!Q||Q.done)return;Q.pick=f;play(Q.s,f);
-  const ok=pcAt(Q.s,f)===Q.pc;
-  if(!ok){const c=fretsOf(Q.s,Q.pc)[0];setTimeout(()=>{if(onPlay)play(Q.s,c)},550)}
-  finish(ok);
+// con la guitarra, f puede caer fuera de la cuerda (nota más grave o más aguda): pc es lo que manda
+function answerFind(f,t1,mic,pc=pcAt(Q.s,f)){
+  const ok=pc===Q.pc;
+  if(fixing()){if(!mic)play(Q.s,f);if(ok)fix();return}
+  if(!Q||Q.done)return;Q.pick=f>=0&&f<=Math.max(12,...S.fr)?f:null;if(!mic)play(Q.s,f);
+  if(!ok&&!mic){const c=fretsOf(Q.s,Q.pc)[0];setTimeout(()=>{if(onPlay)play(Q.s,c)},550)}
+  finish(ok,undefined,t1,mic);
 }
 /* ---------- anclas: relacionar la nota con referencias conocidas ----------
    Referencias: las cuerdas al aire y los trastes con marca 3, 5, 7 y 12.
@@ -667,11 +871,11 @@ function draw(){
   }else if(!Q.done||(Q.ok&&!Q.slowAns)){
     // pregunta en curso, o acierto rápido: no se muestra mensaje (basta el verde en el mástil)
     p=kind()==='name'
-      ?`<div><div class="pt">¿Qué nota es?</div><div class="ps">Cuerda ${Q.s}ª, el punto marcado${KB?` · teclado: C D E F G A B${allowed().length>7?' (después # o b)':''}`:''}</div></div>`
-      :`<div><div class="pt">Encuentra <span class="big">${name(Q.pc)}</span> en la ${Q.s}ª</div><div class="ps">Toca el traste en la cuerda marcada; para la cuerda al aire, el círculo de la cabeza</div></div>`;
+      ?`<div><div class="pt">¿Qué nota es?</div><div class="ps">Cuerda ${Q.s}ª, el punto marcado${micWanted()?' · tócala en tu guitarra o elígela abajo':''}${KB?` · teclado: C D E F G A B${allowed().length>7?' (después # o b)':''}`:''}</div></div>`
+      :`<div><div class="pt">Encuentra <span class="big">${name(Q.pc)}</span> en la ${Q.s}ª</div><div class="ps">${micWanted()?'Tócala en tu guitarra o en la cuerda marcada':'Toca el traste en la cuerda marcada; para la cuerda al aire, el círculo de la cabeza'}</div></div>`;
   }else{
     const where=kind()==='name'?`cuerda ${Q.s}ª, traste ${Q.f}`:`cuerda ${Q.s}ª, ${fretTxt(fretsOf(Q.s,Q.pc))}`;
-    const todo=fixing()?` · <b class="fixme">${kind()==='name'?`pulsa ${name(Q.pc)} para seguir`:'tócala en la cuerda para seguir'}</b>`:'';
+    const todo=fixing()?` · <b class="fixme">${kind()==='name'?`${micWanted()?'toca o pulsa':'pulsa'} ${name(Q.pc)} para seguir`:'tócala en la cuerda para seguir'}</b>`:'';
     const head=!Q.ok?'Era':Q.slowAns?'Correcto, pero lento:':'¡Correcto!';
     const cls=!Q.ok?'badc':Q.slowAns?'midc':'okc';
     const time=Q.ok?` · ${secs(Q.ms)} s${Q.slowAns?` (objetivo: ${secs(Q.slow)} s)`:''}`:'';
@@ -703,7 +907,7 @@ function drawBoard(){
   }else{
     if(Q.done){
       if(!Q.ok)fretsOf(Q.s,Q.pc).forEach(f=>markers.push({s:Q.s,f,cls:'ok',label:name(Q.pc)}));
-      markers.push({s:Q.s,f:Q.pick,cls:Q.ok?'ok':'bad',label:name(pcAt(Q.s,Q.pick))});
+      if(Q.pick!==null)markers.push({s:Q.s,f:Q.pick,cls:Q.ok?'ok':'bad',label:name(pcAt(Q.s,Q.pick))});
     }
     o={markers,focus:Q.s,hitStrings:Q.done&&!fixing()?[]:[Q.s],hitFrets:findFrets(),ordFor:Q.done&&markers.some(m=>m.f===0)?[]:[1,2,3,4,5,6]};
     if(Q.done)o.ordFor=[1,2,3,4,5,6].filter(s=>!(s===Q.s&&markers.some(m=>m.f===0)));
