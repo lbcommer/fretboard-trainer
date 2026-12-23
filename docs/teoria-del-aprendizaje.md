@@ -67,7 +67,7 @@ El objetivo de la app es doble:
 - **Fallo:** el intervalo vuelve a 1 día.
 - **Olvido:** el dominio efectivo baja con el tiempo. Queda en el 90 % al cumplirse el intervalo y sigue bajando si no se repasa (`ret()`, `mEff()`).
 - **Prioridad:** las posiciones a las que ya les toca repaso pesan más al elegir pregunta, así que salen antes.
-- **Visible en Opciones:** el mapa de calor muestra el dominio actual, no el histórico, y aparece «Hoy toca repasar N posiciones».
+- **Visible en Progreso:** el mapa de calor muestra el dominio actual, no el histórico, y aparece «Hoy toca repasar N posiciones».
 
 **Limitación:** el factor de 2,5, el 90 % y los 180 días son valores razonables, no ajustados con datos de usuarios. Ver el pendiente 1.
 
@@ -161,10 +161,10 @@ Cuando las nuevas están en pausa, el marcador de la sesión lo indica («nuevas
 **Principio:** la práctica distribuida rinde más que la concentrada, y el sueño consolida lo practicado: diez minutos al día superan a una hora a la semana. Un objetivo pequeño y concreto, y ver la racha de días, ayudan a crear el hábito.
 
 **En la app:**
-- **Objetivo diario** de minutos de práctica, configurable en Opciones: 3, 5, 10 o 15 minutos (5 por defecto).
+- **Objetivo diario** de minutos de práctica, configurable en Ajustes: 3, 5, 10 o 15 minutos (5 por defecto).
 - **Qué cuenta:** el tiempo de respuesta de cada pregunta en Nombrar, Encontrar y Mixto, con un máximo de 20 s por pregunta para no contar pausas. El modo Estudiar no cuenta, porque no es práctica de recuperación.
 - **Racha:** días seguidos con el objetivo cumplido, terminando hoy, o ayer si hoy todavía no se ha cumplido. Cada día guarda si se cumplió con el objetivo que había entonces, así que cambiar el objetivo después no rompe la racha. También se guarda el récord.
-- **Visible:** en Ajustes, la tarjeta «Hoy» muestra los minutos del día, la racha, el récord y los últimos 7 días (verde: cumplido; ocre: algo de práctica). Durante la práctica, una barra fina muestra el progreso del día, y al cumplir el objetivo aparece un aviso.
+- **Visible:** en Practicar, la tarjeta «Hoy» muestra los minutos del día y la racha. En Progreso están el récord y los últimos 7 días (verde: cumplido; ocre: algo de práctica). Durante la práctica, una barra fina muestra el progreso del día, y al cumplir el objetivo aparece un aviso.
 - **Sesiones cortas:** al cumplir el objetivo, el mensaje invita a parar si quieres. Lo que más cuenta es volver al día siguiente; la repetición espaciada (punto 5) ya sabe qué toca repasar.
 
 **Limitación:** todo se guarda en el navegador. Si practicas en dos dispositivos, cada uno lleva su propia racha.

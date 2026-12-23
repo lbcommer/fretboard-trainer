@@ -2,7 +2,8 @@
 
 Herramienta web de una sola página para aprender las notas del diapasón de la guitarra eléctrica.
 
-- Elige las cuerdas y trastes con los que quieres practicar.
+- Tres pestañas: **Practicar** (modo y Empezar), **Progreso** (última sesión, mapa de calor y semana) y **Ajustes**.
+- En Practicar → **Qué practicar** eliges las notas, las cuerdas y los trastes.
 - Modos: Nombrar, Encontrar, Mixto (alterna los dos anteriores) y Estudiar.
 - **Práctica adaptativa:** cada posición del mástil guarda lo bien que la dominas (acierto rápido, acierto lento o fallo; el límite de «lento» baja de 2,5 s a 1,5 s a medida que dominas cada posición). Las posiciones flojas y las nuevas salen más a menudo, y un fallo vuelve a preguntarse 2 o 3 preguntas después.
 - **Repetición espaciada:** cada posición tiene un intervalo de repaso que crece con cada acierto (1, 2,5, 6, 16… días). Lo que no repasas se va olvidando en el mapa de calor, y lo que toca repasar hoy sale antes.
@@ -10,8 +11,8 @@ Herramienta web de una sola página para aprender las notas del diapasón de la 
 - **Práctica diaria:** objetivo de minutos al día (3, 5, 10 o 15), racha de días seguidos con récord y vista de la última semana.
 - **Referencias:** tras un fallo, la app relaciona la nota con referencias conocidas (cuerdas al aire, trastes 3, 5, 7 y 12): por ejemplo, «es la misma nota que la 5ª al aire; 2 trastes antes del traste 7».
 - **Dificultad dosificada (regla del 85 %):** si aciertas mucho entran posiciones nuevas; si fallas más de un 25 %, se pausan hasta que consolides las que ya practicas.
-- **Mapa de calor:** en Opciones, cada casilla se colorea en rojo, ámbar o verde según tu dominio, con un resumen de la última sesión y las posiciones a repasar. El progreso se guarda en el navegador y se puede borrar.
-- **Teclado** (modo Nombrar): letras C D E F G A B; con alteraciones, `#` o `b` justo después. Intro o Espacio pasa a la siguiente pregunta y Esc vuelve a Ajustes.
+- **Mapa de calor:** en Progreso, cada casilla se colorea en rojo, ámbar o verde según tu dominio, con un resumen de la última sesión y las posiciones a repasar. El progreso se guarda en el navegador y se puede borrar.
+- **Teclado** (modo Nombrar): letras C D E F G A B; con alteraciones, `#` o `b` justo después. Intro o Espacio pasa a la siguiente pregunta y Esc sale del ejercicio.
 - **Responder tocando la guitarra** (opcional, desactivado por defecto): en Encontrar, el micrófono reconoce la nota que tocas y la toma como respuesta. Ver [más abajo](#responder-tocando-la-guitarra).
 - **Historial:** cada respuesta se guarda en el navegador (IndexedDB) para poder ajustar más adelante los parámetros del aprendizaje con datos reales.
 - Notación C D E o Do Re Mi, notas naturales o con ♯/♭, y sonido opcional.
@@ -21,7 +22,7 @@ Los principios de la ciencia del aprendizaje que aplica la app, y los pendientes
 
 ## Responder tocando la guitarra
 
-Actívalo en **Opciones → Responder tocando la guitarra**. Al pulsar Empezar, el navegador pide permiso para el micrófono. Se puede seguir respondiendo en la pantalla.
+Actívalo en **Ajustes → Responder tocando la guitarra**. Al pulsar Empezar, el navegador pide permiso para el micrófono. Se puede seguir respondiendo en la pantalla.
 
 - Toca las notas de una en una, con afinación estándar (La = 440 Hz) y mejor con sonido limpio que con distorsión.
 - **Dónde:** en Encontrar y en las preguntas de ese tipo de Mixto. Las de Nombrar se contestan en la pantalla: con la guitarra bastaría con tocar el punto marcado, sin saber cómo se llama la nota.
