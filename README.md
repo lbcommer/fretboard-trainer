@@ -30,6 +30,10 @@ Actívalo en **Opciones → Responder tocando la guitarra**. Al pulsar Empezar, 
 - **Hace falta https:** los navegadores solo dan acceso al micrófono en páginas `https://` (o `localhost`). En iPhone y iPad no funciona abriendo el archivo `index.html` directamente.
 - **iPhone y iPad:** iOS 14.5 o posterior. Mientras escucha, la pantalla no se apaga (iOS 16.4 o posterior). Si iOS corta el audio (llamada, Siri, cambio de app), se recupera al volver; si no, basta con tocar la pantalla.
 
+## Versiones
+
+El número de versión aparece en pequeño al final de la pantalla de Ajustes. Los cambios de cada una están en [CHANGELOG.md](CHANGELOG.md).
+
 ## Dónde se guardan tus datos
 
 El progreso, la racha y el historial se guardan solo en tu navegador: no se envían a ningún servidor, y cada navegador o dispositivo tiene los suyos.
