@@ -27,7 +27,7 @@ h1,h2,p{margin:0}
 #setup h1{font-size:24px;letter-spacing:-.5px;margin-bottom:10px}
 #setup section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
 /* pestañas: abajo en el móvil, arriba en pantalla grande */
-#tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;justify-content:center;background:rgba(31,26,23,.97);border-top:1px solid var(--line);padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;justify-content:center;background:var(--card);border-top:1px solid var(--line);padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 #tabs button{flex:1;max-width:180px;height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;color:var(--mut)}
 #tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #tabs button.on{color:var(--acc);font-weight:600}
@@ -39,6 +39,7 @@ h1,h2,p{margin:0}
 #sel{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:12px 0}
 #sel span{flex:1;min-width:0}
 #sel small{display:block;color:var(--mut);font-size:12px}
+#sel b{font-size:15px;letter-spacing:-.2px}
 #sel i{font-style:normal;color:var(--acc);font-weight:600;font-size:14px}
 #sel.none b{color:var(--bad)}
 .go{position:sticky;bottom:calc(56px + env(safe-area-inset-bottom));z-index:4;background:linear-gradient(to top,var(--bg) 75%,transparent);padding:6px 0 10px}
@@ -83,6 +84,12 @@ h1,h2,p{margin:0}
 #resetProg.sure{color:var(--bad);font-weight:600}
 .primary{width:100%;background:var(--acc);color:#1a1208;font-weight:700;font-size:18px;padding:15px;border-radius:14px}
 #ver{color:var(--mut);opacity:.7;font-size:11px;text-align:center;margin:8px 0}
+@media(max-width:719px) and (orientation:portrait){
+  /* Empezar, justo encima de las pestañas: al alcance del pulgar */
+  #setup [data-page=practice]{display:flex;flex-direction:column;min-height:calc(100dvh - 100px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+  .go{margin-top:auto;padding-bottom:0}
+  #sheet .pills{gap:5px}#sheet .pills button{padding:7px 9px}
+}
 @media(min-width:720px) and (min-height:501px){
   #setup{padding-bottom:16px}
   #tabs{position:static;background:none;border:0;border-bottom:1px solid var(--line);margin-bottom:18px;padding:0}
@@ -113,6 +120,24 @@ h1,h2,p{margin:0}
   .go{bottom:calc(44px + env(safe-area-inset-bottom));padding:2px 0 6px}
   .primary{padding:9px}
 }
+/* resultado de la sesión */
+#result{padding-top:12px;padding-bottom:0}
+#result .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+#result h1{font-size:24px;letter-spacing:-.5px}
+#resClose{background:var(--card2);border-radius:999px;padding:9px 18px;font-weight:600;font-size:15px}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.tiles div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 4px;color:var(--mut);font-size:12px}
+.tiles b{display:block;font-size:22px;line-height:1.2;color:var(--tx);font-variant-numeric:tabular-nums}
+#resMsg{font-size:15px;margin:10px 0 8px;text-align:center}
+#resBoard .m.ok{opacity:.55}
+#result .btns{position:sticky;bottom:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;background:linear-gradient(to top,var(--bg) 85%,transparent);margin-bottom:calc(-1*env(safe-area-inset-bottom));padding:12px 0 calc(12px + env(safe-area-inset-bottom))}
+#result .btns .primary{grid-column:1/-1}
+#result .btns .second:last-child:nth-child(2){grid-column:1/-1}
+.second{background:var(--card2);border-radius:14px;padding:12px;font-weight:600}
+@media (min-width:720px),(orientation:landscape) and (max-height:500px){
+  #result .btns{display:flex}#result .btns button{flex:1;padding:12px;font-size:16px}
+}
+.m.mid circle{fill:var(--acc)}
 </style>
 <nav id="tabs" aria-label="Secciones">
 <button data-tab="practice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>Practicar</button>
@@ -149,7 +174,7 @@ h1,h2,p{margin:0}
 <p id="micHint" class="hint hidden"></p>
 </section>
 <!-- subir en cada cambio que se publique y anotarlo en CHANGELOG.md -->
-<p id="ver">v1.3.0</p>
+<p id="ver">v1.4.0</p>
 </div>
 
 <div id="sheet" class="hidden" role="dialog" aria-modal="true" aria-label="Qué practicar"><div>
@@ -162,13 +187,25 @@ h1,h2,p{margin:0}
 </div></div>
 </main>
 
+<main id="result" class="wrap hidden">
+<div class="top"><h1 id="resT" tabindex="-1">Resultado</h1><button id="resClose">Listo</button></div>
+<div id="resTiles" class="tiles"></div>
+<p id="resMsg"></p>
+<div id="resBoard"></div>
+<div id="resBtns" class="btns"></div>
+</main>
+
 <main id="play" class="hidden">
 <style>
-.hud{position:sticky;top:0;z-index:5;background:rgba(20,17,15,.95);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:8px 14px}
+.hud{position:sticky;top:0;z-index:5;background:rgba(20,17,15,.95);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);
+  /* llega hasta el borde de la pantalla: al desplazarse, nada queda debajo de la isla del iPhone */
+  margin-top:calc(-1*env(safe-area-inset-top));padding:calc(8px + env(safe-area-inset-top)) 14px 8px}
 .hudrow{display:flex;align-items:center;justify-content:space-between;gap:4px;max-width:1100px;margin:0 auto}
 #dayBar{height:3px;margin:4px auto 0;max-width:1100px}
-#toast{position:fixed;left:50%;top:12px;transform:translate(-50%,-20px);opacity:0;z-index:20;background:var(--ok);color:#06251a;font-weight:700;padding:10px 16px;border-radius:12px;pointer-events:none;transition:.3s;max-width:calc(100% - 32px);text-align:center}
-#toast.show{opacity:1;transform:translate(-50%,0)}
+#toast{position:fixed;left:50%;top:calc(6px + env(safe-area-inset-top));transform:translate(-50%,-20px);opacity:0;visibility:hidden;z-index:20;background:var(--ok);color:#06251a;font-weight:700;font-size:15px;padding:6px 8px 6px 14px;border-radius:14px;transition:.3s;width:calc(100% - 20px);max-width:460px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+#toast.show{opacity:1;visibility:visible;transform:translate(-50%,0)}
+#toast button{background:#06251a;color:#fff;border-radius:10px;padding:7px 12px;font-size:14px;white-space:nowrap}
+#back.met{background:var(--ok);color:#06251a;border-radius:999px;padding:6px 12px}
 #back{color:var(--acc);font-weight:600;padding:6px 4px;white-space:nowrap}
 #stats{color:var(--mut);font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .prompt{max-width:1100px;margin:6px auto 0;min-height:52px;display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -186,7 +223,7 @@ h1,h2,p{margin:0}
 @media (orientation:portrait) and (max-width:719px){.prompt{min-height:72px}} /* hueco para la referencia tras un fallo */
 /* móvil apaisado: poca altura, se compacta la cabecera y el teclado de notas */
 @media (orientation:landscape) and (max-height:500px){
-  .hud{padding:4px 14px}
+  .hud{padding:calc(4px + env(safe-area-inset-top)) 14px 4px}
   .prompt{margin-top:2px;min-height:40px}
   .pt{font-size:17px}.big{font-size:21px}
   #skip{padding:6px 10px}
@@ -202,7 +239,7 @@ h1,h2,p{margin:0}
 #studyBar{display:flex;flex-wrap:wrap;gap:6px}
 #studyBar button{background:var(--card2);border-radius:999px;padding:7px 12px;font-size:14px;color:var(--mut)}
 #studyBar button.on{background:var(--acc);color:#1a1208;font-weight:700}
-#pad{position:sticky;bottom:0;z-index:5;display:grid;gap:6px;background:linear-gradient(to top,var(--bg) 70%,transparent);padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+#pad{position:sticky;bottom:0;z-index:5;display:grid;gap:6px;background:linear-gradient(to top,var(--bg) 70%,transparent);margin-bottom:calc(-1*env(safe-area-inset-bottom));padding-bottom:calc(10px + env(safe-area-inset-bottom))}
 #pad button{height:52px;border-radius:12px;background:var(--card2);font-weight:600;font-size:16px}
 #pad button:active,#pad button.pend{background:#3a2c14;outline:2px solid var(--acc)}
 #pad button.ok{background:var(--ok);color:#06251a}
@@ -395,12 +432,16 @@ function weekHtml(){
 function drawDay(){
   const g=goalMs(),ms=todayMs();
   $('#dayBar').className='bar'+(ms>=g?' done':'')+(S.mode==='study'?' hidden':''); // Estudiar no cuenta
+  $('#back').classList.toggle('met',ms>=g&&stats.tot>0&&S.mode!=='study');
   $('#dayBar i').style.width=Math.min(100,ms/g*100)+'%';
   $('#dayBar').title=`Hoy: ${mins(ms)} de ${mins(g)} min`;
 }
 let toastT=null;
-function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('show');
-  clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('show'),3500)}
+// aviso del objetivo cumplido: ofrece terminar, sin cortar la práctica
+function toast(t){const el=$('#toast');el.innerHTML=`<span>${t}</span><button>Terminar</button>`;el.classList.add('show');
+  clearTimeout(toastT);toastT=setTimeout(toastOff,6000)}
+const toastOff=()=>{clearTimeout(toastT);$('#toast').classList.remove('show')};
+$('#toast').addEventListener('click',e=>{if(e.target.closest('button'))goBack()});
 
 /* ---------- historial de respuestas (IndexedDB) ----------
    Cada respuesta de Nombrar, Encontrar o Mixto se guarda como un registro, para
@@ -748,8 +789,17 @@ function showTab(t){
 /* Volver: el ejercicio y el panel añaden una entrada al historial, para que el gesto o el
    botón de volver del móvil los cierre en vez de salir de la app. */
 const enter=v=>{try{history.pushState({v},'')}catch(e){}};
-const goBack=()=>{if(history.state&&history.state.v)history.back();else closeTop()};
-function closeTop(){if(onPlay)leave();else if(!$('#sheet').classList.contains('hidden'))closeSheet()}
+const goBack=()=>{
+  // Terminar: el resultado ocupa en el historial el sitio del ejercicio
+  if(onPlay&&stats.tot){leave();try{history.replaceState({v:'result'},'')}catch(e){}return}
+  if(history.state&&history.state.v)history.back();else closeTop();
+};
+let resNext='practice';
+function closeTop(){
+  if(onPlay){leave();if(stats.tot)enter('result')}
+  else if(!$('#result').classList.contains('hidden')){$('#result').classList.add('hidden');$('#setup').classList.remove('hidden');renderSetup();showTab(resNext)}
+  else if(!$('#sheet').classList.contains('hidden'))closeSheet();
+}
 window.addEventListener('popstate',closeTop);
 if(history.state&&history.state.v)try{history.replaceState(null,'')}catch(e){} // recarga a mitad de un ejercicio
 function openSheet(){enter('sheet');$('#sheet').classList.remove('hidden');$('#sheet').scrollTop=0;
@@ -808,7 +858,7 @@ $('#prog').addEventListener('click',e=>{
 });
 $('#setup').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||b.id==='resetProg')return;
-  if(b.id==='start'){if(S.fr.length)start();return}
+  if(b.id==='start'){if(S.fr.length){enter('play');start()}return}
   if(b.dataset.tab){showTab(b.dataset.tab);return}
   if(b.id==='sel'){openSheet();return}
   if(b.id==='done'){goBack();return}
@@ -832,15 +882,30 @@ $('#preview').addEventListener('click',e=>{
 
 /* ---------- práctica ---------- */
 let kinds=[],Q=null,stats,timer=null,filterPc=null,lastTap=null,onPlay=false,lastSess=null,retry=[],qn=0,pend=null;
-const resetStats=()=>{stats={ok:0,tot:0,streak:0,best:0,ms:0,recent:[]}};
+// pos: peor respuesta de la sesión en cada posición (0 fallo, 1 lenta, 2 bien) · fails: notas falladas, por cuerda y nota
+const resetStats=()=>{stats={ok:0,tot:0,streak:0,best:0,ms:0,recent:[],pos:{},fails:{}}};
+/* «Practicar los fallos»: sesión corta solo con esas notas, hasta acertar cada una FOCUS veces.
+   Si son menos de 4 se añaden las más flojas de la selección, para que la respuesta no se
+   sepa de la vista de la pregunta anterior. left: aciertos que faltan de cada nota fallada. */
+const FOCUS=2,fk=(s,pc)=>s+'-'+pc;
+let focus=null;
+function makeFocus(fails){
+  const al=allowed(),pool=new Set(Object.keys(fails)),rest=[];
+  S.strings.forEach(s=>S.fr.forEach(f=>{const pc=pcAt(s,f),e=P[pk(s,f)];
+    if(al.includes(pc)&&!pool.has(fk(s,pc)))rest.push({k:fk(s,pc),m:e?mEff(e):2})})); // las nunca vistas, al final
+  rest.sort((a,b)=>a.m-b.m);
+  for(const r of rest){if(pool.size>=4)break;pool.add(r.k)}
+  return {pool,n:Object.keys(fails).length,left:Object.fromEntries(Object.keys(fails).map(k=>[k,FOCUS]))};
+}
+const focusLeft=()=>Object.values(focus.left).filter(Boolean).length;
 // tipo de la pregunta actual: en Mixto lo decide cada pregunta
 const kind=()=>S.mode==='mix'?(Q&&Q.kind)||'name':S.mode;
 
-function start(){
-  askPersist();
+function start(fo=null){
+  askPersist();focus=fo;
   audio();resetStats();filterPc=null;lastTap=null;onPlay=true;retry=[];qn=0;pend=null;kinds=[];
-  $('#setup').classList.add('hidden');$('#play').classList.remove('hidden');
-  enter('play');window.scrollTo(0,0);drawDay();
+  $('#setup').classList.add('hidden');$('#result').classList.add('hidden');$('#play').classList.remove('hidden');
+  window.scrollTo(0,0);drawDay();
   $('#mic').classList.toggle('hidden',!micWanted());
   nextQ();
   // el tiempo que se tarda en dar permiso no cuenta para la primera pregunta
@@ -849,16 +914,49 @@ function start(){
 $('#back').addEventListener('click',goBack);
 function leave(){
   clearTimeout(timer);clearPend();onPlay=false;micStop();
-  if(stats.tot)lastSess={...stats};
-  $('#play').classList.add('hidden');$('#setup').classList.remove('hidden');renderSetup();
-  showTab(stats.tot?'progress':'practice'); // si se ha respondido algo, a ver el resultado
+  toastOff();$('#play').classList.add('hidden');
+  if(stats.tot){lastSess={...stats};showResult()}
+  else{$('#setup').classList.remove('hidden');renderSetup();showTab('practice')}
 }
+
+/* ---------- resultado de la sesión ---------- */
+function showResult(){
+  const nf=Object.keys(stats.fails).length,slow=Object.values(stats.pos).includes(1);
+  resNext='practice';
+  $('#result').classList.remove('hidden');
+  $('#resT').textContent=focus&&!focusLeft()?'¡Fallos superados!':'Resultado';
+  $('#resTiles').innerHTML=`<div><b>${stats.ok}/${stats.tot}</b>aciertos</div><div><b>${secs(stats.ms/stats.tot)} s</b>de media</div><div><b>${stats.best}</b>mejor racha</div>`;
+  $('#resMsg').textContent=nf?`En rojo, lo que has fallado${slow?'; en ámbar, lo que ha salido lento':''}.`
+    :slow?'Sin fallos. En ámbar, las que aún te salen lentas.':'Todo bien y rápido.';
+  $('#resBtns').innerHTML=(nf?`<button class="primary" data-res="fails">${nf===1?'Practicar el fallo':'Practicar los fallos'}</button><button class="second" data-res="again">Otra vez</button>`
+    :'<button class="primary" data-res="again">Otra vez</button>')+'<button class="second" data-res="progress">Ver progreso</button>';
+  drawResult();window.scrollTo(0,0);$('#resT').focus({preventScroll:true});
+}
+function drawResult(){
+  renderBoard($('#resBoard'),{ordFor:[1,2,3,4,5,6].filter(s=>!((s+'-0') in stats.pos)),
+    // los fallos, al final: se dibujan encima
+    markers:Object.entries(stats.pos).sort((a,b)=>b[1]-a[1]).map(([k,v])=>{const [s,f]=k.split('-').map(Number);
+      return {s,f,cls:['bad','mid','ok'][v],label:name(pcAt(s,f))}})});
+  const svg=$('#resBoard svg'),v=isVert();
+  const used=$('#resBoard').getBoundingClientRect().top+window.scrollY+$('#resBtns').offsetHeight;
+  fitSvg(svg,window.innerHeight-used,v?.6:.5,v?400:1100);
+}
+$('#result').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.id==='resClose'){goBack();return}
+  if(b.dataset.res==='progress'){resNext='progress';goBack();return}
+  const fo=b.dataset.res==='fails'?makeFocus(stats.fails):null;
+  if(history.state&&history.state.v)try{history.replaceState({v:'play'},'')}catch(e){}
+  start(fo);
+});
 
 function nextQ(){
   clearTimeout(timer);
   if(S.mode==='study'){Q=null;draw();fitBoard();return}
   const al=allowed(),prev=Q,cands=[];
-  S.strings.forEach(s=>{for(const f of S.fr){const pc=pcAt(s,f);if(al.includes(pc))cands.push({s,f,pc})}});
+  S.strings.forEach(s=>{for(const f of S.fr){const pc=pcAt(s,f);if(al.includes(pc)&&(!focus||focus.pool.has(fk(s,pc))))cands.push({s,f,pc})}});
+  // en una sesión de fallos mandan los pendientes; el resto está para intercalar
+  const wt=(s,f)=>focus?(focus.left[fk(s,pcAt(s,f))]?3:.7):weight(s,f);
   let q=null;qn++;
   NEWW=newWeight(stats.recent);
   // tipo de pregunta: fijo, o en Mixto al azar sin más de dos seguidas iguales;
@@ -877,13 +975,13 @@ function nextQ(){
     // un fallo reciente vuelve a salir a las 2-3 preguntas
     const ri=retry.findIndex(r=>rmatch(r)&&cands.some(c=>same(c,r)));
     if(ri>=0){const r=retry.splice(ri,1)[0];q={s:r.s,f:r.f,pc:pcAt(r.s,r.f)}}
-    for(let t=0;t<60&&!q;t++){const c=wpick(cands,c=>weight(c.s,c.f));
+    for(let t=0;t<60&&!q;t++){const c=wpick(cands,c=>wt(c.s,c.f));
       if(same(c,prev)&&cands.length>1)continue;
       q={s:c.s,f:c.f,pc:c.pc}}
     if(!q){const c=pick(cands);q={s:c.s,f:c.f,pc:c.pc}}
   }else{
     const sp=[];cands.forEach(c=>{const x=sp.find(x=>x.s===c.s&&x.pc===c.pc);
-      if(x)x.w=Math.max(x.w,weight(c.s,c.f));else sp.push({s:c.s,pc:c.pc,w:weight(c.s,c.f)})});
+      if(x)x.w=Math.max(x.w,wt(c.s,c.f));else sp.push({s:c.s,pc:c.pc,w:wt(c.s,c.f)})});
     const ri=retry.findIndex(r=>rmatch(r)&&sp.some(c=>same(c,r)));
     if(ri>=0){const r=retry.splice(ri,1)[0];q={s:r.s,pc:r.pc}}
     for(let t=0;t<60&&!q;t++){const c=wpick(sp,c=>c.w);
@@ -906,7 +1004,7 @@ function finish(ok,chosen,t1=performance.now(),mic){
   hAdd({t:Date.now(),k:Q.kind==='name'?'n':'f',mix:S.mode==='mix'?1:0,s:Q.s,f:Q.kind==='name'?Q.f:Q.pick,
     pc:Q.pc,ok:ok?1:0,ms:Math.round(ms),thr:Q.slow,...(mic?{mic:1}:{})});
   if(addPractice(ms)){const st=streak();
-    toast(`¡Objetivo de hoy cumplido! ${st===1?'Primer día de racha':`Racha: ${st} días seguidos`}`)}
+    toast(`¡Objetivo cumplido! ${st===1?'Primer día':st+' días seguidos'}`)}
   if(ok){stats.ok++;stats.streak++;stats.best=Math.max(stats.best,stats.streak)}else stats.streak=0;
   // guarda el dominio de la posición
   const q=score(ok,ms,Q.slow);Q.ms=ms;Q.slowAns=ok&&ms>Q.slow;
@@ -914,11 +1012,17 @@ function finish(ok,chosen,t1=performance.now(),mic){
   else if(ok)rec(Q.s,Q.pick,q);
   else fretsOf(Q.s,Q.pc).forEach(f=>rec(Q.s,f,0));
   saveP();
+  // resumen de la sesión
+  const v=ok?(Q.slowAns?1:2):0;
+  (Q.kind==='name'?[Q.f]:ok?[Q.pick]:fretsOf(Q.s,Q.pc)).forEach(f=>{const k=pk(Q.s,f);stats.pos[k]=Math.min(v,stats.pos[k]??2)});
+  const key=fk(Q.s,Q.pc);
+  if(!ok)stats.fails[key]=1;
+  if(focus&&key in focus.left)focus.left[key]=ok?Math.max(0,focus.left[key]-1):FOCUS;
   if(!ok)retry.push({kind:Q.kind,s:Q.s,f:Q.f,pc:Q.pc,due:qn+2+(Math.random()<.5?1:0)});
   draw();drawDay();
   // tras un fallo no se avanza solo: hay que dar la respuesta correcta (corrección activa)
   // acierto rápido: siguiente enseguida; acierto lento: tiempo para ver el aviso
-  if(ok)timer=setTimeout(nextQ,Q.slowAns?1500:400);
+  if(ok)timer=setTimeout(focus&&!focusLeft()?goBack:nextQ,Q.slowAns?1500:400); // fallos superados: al resultado
 }
 // esperando a que se corrija un fallo
 const fixing=()=>!!(Q&&Q.done&&!Q.ok&&!Q.fixed);
@@ -971,8 +1075,9 @@ const fretTxt=fs=>fs.map(f=>f===0?'al aire':'traste '+f).join(' o ');
 function draw(){
   // estadísticas y cuerdas
   const avg=stats.tot?secs(stats.ms/stats.tot)+' s':'–';
-  $('#stats').textContent=S.mode==='study'?'Modo estudio':`✓ ${stats.ok}/${stats.tot} · 🔥 ${stats.streak} · ⏱ ${avg}${NEWW===0?' · nuevas en pausa':''}`;
-  $('#stats').title=NEWW===0?'Vas por debajo del 75 % de aciertos: no entran posiciones nuevas hasta que consolides las que ya practicas':'';
+  $('#stats').textContent=S.mode==='study'?'Modo estudio':focus?`Fallos superados: ${focus.n-focusLeft()}/${focus.n} · ⏱ ${avg}`:`✓ ${stats.ok}/${stats.tot} · 🔥 ${stats.streak} · ⏱ ${avg}${NEWW===0?' · nuevas en pausa':''}`;
+  $('#back').textContent=stats.tot?'Terminar':'‹ Salir';
+  $('#stats').title=!focus&&NEWW===0?'Vas por debajo del 75 % de aciertos: no entran posiciones nuevas hasta que consolides las que ya practicas':'';
   // mensaje
   let p='';
   if(S.mode==='study'){
@@ -1005,13 +1110,15 @@ function draw(){
    En Nombrar puede ser algo menor, porque no hay que tocar los trastes.
    Solo se mide al cambiar de pregunta, para que no cambie de tamaño al responder. */
 let fitW='';
+function fitSvg(svg,room,min,max){
+  const [,,w,h]=svg.getAttribute('viewBox').split(' ').map(Number);
+  return svg.style.maxWidth=Math.floor(Math.min(max,w*Math.max(min,room/h)))+'px';
+}
 function fitBoard(){
-  const svg=$('#board svg');if(!svg)return;
-  const [,,w,h]=svg.getAttribute('viewBox').split(' ').map(Number),b=getComputedStyle(document.body),v=isVert();
-  const room=window.innerHeight-parseFloat(b.paddingTop)-parseFloat(b.paddingBottom)
-    -$('.hud').offsetHeight-$('#studyBar').offsetHeight-$('#pad').offsetHeight-(SHORT.matches?8:16);
-  fitW=Math.floor(Math.min(v?400:1100,w*Math.max(v&&S.mode!=='name'?.68:.6,room/h)))+'px';
-  svg.style.maxWidth=fitW;reveal();
+  const svg=$('#board svg'),v=isVert(),pad=$('#pad').offsetHeight;if(!svg)return;
+  // la cabecera y las notas ya incluyen las zonas seguras de arriba y abajo
+  const room=window.innerHeight-$('.hud').offsetHeight-$('#studyBar').offsetHeight-(pad||parseFloat(getComputedStyle(document.body).paddingBottom))-(SHORT.matches?8:16);
+  fitW=fitSvg(svg,room,v&&S.mode!=='name'?.68:.6,v?400:1100);reveal();
 }
 function reveal(){
   if(S.mode==='study'||kind()!=='name'&&!Q.done)return;
@@ -1120,9 +1227,9 @@ const SHORT=matchMedia('(orientation:landscape) and (max-height:500px)');
 SHORT.addEventListener?.('change',()=>{if(onPlay){drawBars();fitBoard()}});
 let lastVert=isVert();
 window.addEventListener('resize',()=>{
-  if(isVert()===lastVert){if(onPlay)fitBoard();return} // p. ej. al esconderse la barra de Safari
+  if(isVert()===lastVert){if(onPlay)fitBoard();else if(!$('#result').classList.contains('hidden'))drawResult();return} // p. ej. al esconderse la barra de Safari
   lastVert=isVert();
-  if(onPlay){draw();fitBoard()}else renderSetup();
+  if(onPlay){draw();fitBoard()}else if(!$('#result').classList.contains('hidden'))drawResult();else renderSetup();
 });
 
 renderSetup();showTab(tab);

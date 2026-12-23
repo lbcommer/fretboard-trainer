@@ -53,7 +53,7 @@ El objetivo de la app es doble:
 
 **Principio:** un fallo debe volver a practicarse pronto, pero no inmediatamente: dejar unas preguntas en medio obliga a recuperarlo de memoria y no de la vista.
 
-**En la app:** cada fallo vuelve a preguntarse 2 o 3 preguntas después (cola `retry`).
+**En la app:** cada fallo vuelve a preguntarse 2 o 3 preguntas después (cola `retry`). Al terminar, «Practicar los fallos» abre una sesión solo con las notas falladas (`makeFocus()`), que acaba al acertar cada una dos veces; un fallo reinicia su cuenta. Si son menos de cuatro, se intercalan las más flojas de la selección, para que la respuesta no se sepa por la pregunta anterior.
 
 ### 5. Repetición espaciada entre días y curva del olvido
 
@@ -164,7 +164,7 @@ Cuando las nuevas están en pausa, el marcador de la sesión lo indica («nuevas
 - **Objetivo diario** de minutos de práctica, configurable en Ajustes: 3, 5, 10 o 15 minutos (5 por defecto).
 - **Qué cuenta:** el tiempo de respuesta de cada pregunta en Nombrar, Encontrar y Mixto, con un máximo de 20 s por pregunta para no contar pausas. El modo Estudiar no cuenta, porque no es práctica de recuperación.
 - **Racha:** días seguidos con el objetivo cumplido, terminando hoy, o ayer si hoy todavía no se ha cumplido. Cada día guarda si se cumplió con el objetivo que había entonces, así que cambiar el objetivo después no rompe la racha. También se guarda el récord.
-- **Visible:** en Practicar, la tarjeta «Hoy» muestra los minutos del día y la racha. En Progreso están el récord y los últimos 7 días (verde: cumplido; ocre: algo de práctica). Durante la práctica, una barra fina muestra el progreso del día, y al cumplir el objetivo aparece un aviso.
+- **Visible:** en Practicar, la tarjeta «Hoy» muestra los minutos del día y la racha. En Progreso están el récord y los últimos 7 días (verde: cumplido; ocre: algo de práctica). Durante la práctica, una barra fina muestra el progreso del día, y al cumplir el objetivo aparece un aviso que ofrece terminar, sin cortar la práctica.
 - **Sesiones cortas:** al cumplir el objetivo, el mensaje invita a parar si quieres. Lo que más cuenta es volver al día siguiente; la repetición espaciada (punto 5) ya sabe qué toca repasar.
 
 **Limitación:** todo se guarda en el navegador. Si practicas en dos dispositivos, cada uno lleva su propia racha.
