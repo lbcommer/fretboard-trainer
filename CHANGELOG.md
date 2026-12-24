@@ -8,6 +8,11 @@ Cada cambio que se publica sube el número en `index.html` (`#ver`) y se anota a
 - **Segundo número** (1.**1**.0): funciones nuevas.
 - **Primer número** (**1**.0.0): cambios que rompen algo, como el formato del progreso guardado.
 
+## 1.4.1 · 2026-12-24
+
+- Responder tocando la guitarra: reconoce notas mucho más flojas, como las de un amplificador algo alejado o una eléctrica sin enchufar. El volumen mínimo se adapta al ruido de la habitación, en vez de ser fijo.
+- La barra del micrófono también se mueve con esas notas.
+
 ## 1.4.0 · 2026-12-23
 
 - Pantalla de resultado al pulsar Terminar, con los fallos y las respuestas lentas marcados en el mástil.
