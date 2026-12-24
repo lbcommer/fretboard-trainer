@@ -26,6 +26,7 @@ Los principios de la ciencia del aprendizaje que aplica la app, y los pendientes
 Actívalo en **Ajustes → Responder tocando la guitarra**. Al pulsar Empezar, el navegador pide permiso para el micrófono. Se puede seguir respondiendo en la pantalla.
 
 - Toca las notas de una en una, con afinación estándar (La = 440 Hz) y mejor con sonido limpio que con distorsión.
+- **Volumen:** la app se adapta al ruido de la habitación, así que en silencio oye también una eléctrica sin enchufar o un amplificador algo alejado. Con ruido de fondo, acerca el móvil. Si la barra junto al 🎤 apenas se mueve al tocar, la nota llega demasiado floja.
 - **Dónde:** en Encontrar y en las preguntas de ese tipo de Mixto. Las de Nombrar se contestan en la pantalla: con la guitarra bastaría con tocar el punto marcado, sin saber cómo se llama la nota.
 - **Qué vale:** la altura de esa cuerda en los trastes elegidos; si aciertas la nota pero en otra octava, la app avisa y no lo cuenta como fallo.
 - El micrófono oye la altura, no la cuerda: el La del traste 5 de la 6ª suena igual que la 5ª al aire, y la app no puede distinguirlos.

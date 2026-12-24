@@ -25,6 +25,7 @@ function mix(parts,len,sr,noise){const y=new Float32Array(len*sr|0);for(const [x
   for(const [nm,lv,noise,cut,ring,min] of [
     ['nota sola',.3,.0005,0,0,47],
     ['floja y con ruido',.03,.002,0,0,47],
+    ['muy floja, en silencio',.004,.0002,0,0,45],
     ['micro de móvil, sin graves',.1,.001,300,0,47],
     ['con otra nota sonando',.3,.0005,0,1,43],
     ['cambio al mismo volumen',.3,.0005,0,2,36],
