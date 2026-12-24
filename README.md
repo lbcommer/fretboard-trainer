@@ -21,6 +21,8 @@ Herramienta web de una sola página para aprender las notas del diapasón de la 
 
 Los principios de la ciencia del aprendizaje que aplica la app, y los pendientes, están en [docs/teoria-del-aprendizaje.md](docs/teoria-del-aprendizaje.md).
 
+Las especificaciones de lo que hace la app, con el formato de Spec Kit, empiezan en [specs/roadmap.md](specs/roadmap.md).
+
 ## Responder tocando la guitarra
 
 Actívalo en **Ajustes → Responder tocando la guitarra**. Al pulsar Empezar, el navegador pide permiso para el micrófono. Se puede seguir respondiendo en la pantalla.
