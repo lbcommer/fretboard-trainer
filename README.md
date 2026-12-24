@@ -42,3 +42,7 @@ El número de versión aparece en pequeño al final de la pantalla de Ajustes. L
 El progreso, la racha y el historial se guardan solo en tu navegador: no se envían a ningún servidor, y cada navegador o dispositivo tiene los suyos.
 
 **En iPhone y iPad:** Safari borra los datos de una web si no la visitas en 7 días. Para evitarlo, abre la app en Safari y elige **Compartir → Añadir a pantalla de inicio**, y úsala siempre desde ese icono: las webs añadidas a la pantalla de inicio no tienen ese borrado.
+
+## Pruebas
+
+`tests/todo.sh` lanza todas las pruebas (Node con Playwright, ffmpeg y curl). Los sonidos de guitarra se descargan la primera vez de [midi-js-soundfonts](https://github.com/gleitz/midi-js-soundfonts) (FluidR3_GM, CC BY 3.0).
