@@ -8,6 +8,11 @@ Cada cambio que se publica sube el número en `index.html` (`#ver`) y se anota a
 - **Segundo número** (1.**1**.0): funciones nuevas.
 - **Primer número** (**1**.0.0): cambios que rompen algo, como el formato del progreso guardado.
 
+## 1.7.0 · 2026-12-30
+
+- Modo nuevo, **Traste fijo**: la app elige un traste y pregunta su nota en cada una de tus cuerdas, de 6ª a 1ª, con el teclado de notas. Un fallo hay que corregirlo antes de seguir.
+- Con 7 modos, las tarjetas son más bajas en Safari del iPhone, para que la pantalla de inicio siga sin desplazarse. En el móvil apaisado se ven solo los nombres, en una fila.
+
 ## 1.6.0 · 2026-12-30
 
 - Modo nuevo, **Octavas**: la app marca una nota y hay que tocar sus octavas, una más aguda y una más grave. Tocarla a la misma altura o a dos octavas cuenta como fallo, y se explica.

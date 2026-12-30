@@ -4,9 +4,10 @@ Herramienta web de una sola página para aprender las notas del diapasón de la 
 
 - Tres pestañas: **Practicar** (modo y Empezar), **Progreso** (última sesión, mapa de calor y semana) y **Ajustes**.
 - En Practicar → **Qué practicar** eliges las notas, las cuerdas y los trastes.
-- Modos: Nombrar, Encontrar, Mixto (alterna los dos anteriores), Todas, Octavas y Estudiar.
+- Modos: Nombrar, Encontrar, Mixto (alterna los dos anteriores), Todas, Octavas, Traste fijo y Estudiar.
 - **Todas:** la app pide una nota y hay que tocarla en todos los sitios donde está, en todas las cuerdas y trastes elegidos (en una cuerda puede estar dos veces). En Ajustes eliges si se toca en cualquier orden o de 6ª a 1ª. Cada posición cuenta para el progreso como una respuesta; un toque equivocado en una cuerda cuenta como fallo de lo que falte en esa cuerda. «Mostrar» enseña lo que falta (como fallo) y hay que tocarlo para acabar. En el resultado, «Practicar los fallos» repite las notas falladas.
 - **Octavas:** la app marca una nota y hay que tocarla una octava más aguda y una más grave, en las cuerdas y trastes elegidos. Tocar esa nota a la misma altura o a dos octavas cuenta como fallo, y se explica. Tras un fallo, la referencia da la forma de la octava, por ejemplo «desde la 6ª, 2 cuerdas hacia la 1ª y 2 trastes hacia el cuerpo». Funciona igual que Todas: «Mostrar», fallos por cuerda y «Practicar los fallos».
+- **Traste fijo:** la app elige un traste y pregunta su nota en cada una de tus cuerdas, de 6ª a 1ª, con el teclado de notas como en Nombrar. Ayuda a ver el mástil en vertical. Un fallo hay que corregirlo antes de pasar a la cuerda siguiente.
 - **Práctica adaptativa:** cada posición del mástil guarda lo bien que la dominas (acierto rápido, acierto lento o fallo; el límite de «lento» baja de 2,5 s a 1,5 s a medida que dominas cada posición). Las posiciones flojas y las nuevas salen más a menudo, y un fallo vuelve a preguntarse 2 o 3 preguntas después.
 - **Repetición espaciada:** cada posición tiene un intervalo de repaso que crece con cada acierto (1, 2,5, 6, 16… días). Lo que no repasas se va olvidando en el mapa de calor, y lo que toca repasar hoy sale antes.
 - **Corrección activa:** tras un fallo hay que dar la respuesta correcta para seguir.
