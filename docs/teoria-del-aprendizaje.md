@@ -11,7 +11,7 @@ El objetivo de la app es doble:
 
 | Principio | Estado | Dónde |
 |---|---|---|
-| Práctica de recuperación | Aplicado | Modos Nombrar, Encontrar y Todas |
+| Práctica de recuperación | Aplicado | Modos Nombrar, Encontrar, Todas y Octavas |
 | Retroalimentación inmediata | Aplicado | Corrección tras cada respuesta |
 | Corrección activa tras un fallo | Aplicado | `fixing()`, `fix()` |
 | Repaso a corto plazo de los fallos | Aplicado | Cola `retry` |
@@ -35,7 +35,7 @@ El objetivo de la app es doble:
 
 **Principio:** recuperar algo de memoria lo fortalece mucho más que volver a leerlo. Junto con la repetición espaciada, es la técnica con más respaldo en las revisiones sobre técnicas de estudio (por ejemplo, Dunlosky y colaboradores, 2013).
 
-**En la app:** los modos Nombrar, Encontrar y Todas son pura recuperación: la app pregunta y el usuario responde sin ver la solución. Todas pide además recuperar la misma nota en todo el mástil seguida, y al acabar la muestra en todas sus posiciones a la vez. El modo Estudiar es exploración pasiva; sirve para orientarse al principio, pero no es donde se aprende.
+**En la app:** los modos Nombrar, Encontrar y Todas son pura recuperación: la app pregunta y el usuario responde sin ver la solución. Todas pide además recuperar la misma nota en todo el mástil seguida, y al acabar la muestra en todas sus posiciones a la vez. Octavas enseña a llegar a una nota desde otra que ya conoces, con las formas de octava, que es como se orientan los guitarristas por el mástil. El modo Estudiar es exploración pasiva; sirve para orientarse al principio, pero no es donde se aprende.
 
 ### 2. Retroalimentación inmediata
 
@@ -162,7 +162,7 @@ Cuando las nuevas están en pausa, el marcador de la sesión lo indica («nuevas
 
 **En la app:**
 - **Objetivo diario** de minutos de práctica, configurable en Ajustes: 3, 5, 10 o 15 minutos (5 por defecto).
-- **Qué cuenta:** el tiempo de respuesta de cada pregunta en Nombrar, Encontrar, Mixto y Todas (en Todas, cada posición encontrada), con un máximo de 20 s por pregunta para no contar pausas. El modo Estudiar no cuenta, porque no es práctica de recuperación.
+- **Qué cuenta:** el tiempo de respuesta de cada pregunta en Nombrar, Encontrar, Mixto, Todas y Octavas (en las dos últimas, cada posición encontrada), con un máximo de 20 s por pregunta para no contar pausas. El modo Estudiar no cuenta, porque no es práctica de recuperación.
 - **Racha:** días seguidos con el objetivo cumplido, terminando hoy, o ayer si hoy todavía no se ha cumplido. Cada día guarda si se cumplió con el objetivo que había entonces, así que cambiar el objetivo después no rompe la racha. También se guarda el récord.
 - **Visible:** en Practicar, la tarjeta «Hoy» muestra los minutos del día y la racha. En Progreso están el récord y los últimos 7 días (verde: cumplido; ocre: algo de práctica). Durante la práctica, una barra fina muestra el progreso del día, y al cumplir el objetivo aparece un aviso que ofrece terminar, sin cortar la práctica.
 - **Sesiones cortas:** al cumplir el objetivo, el mensaje invita a parar si quieres. Lo que más cuenta es volver al día siguiente; la repetición espaciada (punto 5) ya sabe qué toca repasar.

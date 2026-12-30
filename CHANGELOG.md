@@ -8,6 +8,12 @@ Cada cambio que se publica sube el número en `index.html` (`#ver`) y se anota a
 - **Segundo número** (1.**1**.0): funciones nuevas.
 - **Primer número** (**1**.0.0): cambios que rompen algo, como el formato del progreso guardado.
 
+## 1.6.0 · 2026-12-30
+
+- Modo nuevo, **Octavas**: la app marca una nota y hay que tocar sus octavas, una más aguda y una más grave. Tocarla a la misma altura o a dos octavas cuenta como fallo, y se explica.
+- Tras un fallo, la referencia da la forma de la octava desde la nota marcada.
+- Las descripciones de los modos caben en una línea, para que la pantalla de inicio siga sin desplazarse en el iPhone.
+
 ## 1.5.0 · 2026-12-30
 
 - Modo nuevo, **Todas**: la app pide una nota y hay que tocarla en todos los sitios donde está, en tus cuerdas y trastes. En Ajustes se elige si se toca en cualquier orden o de 6ª a 1ª.
