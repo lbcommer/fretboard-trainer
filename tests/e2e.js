@@ -147,6 +147,36 @@ async focusfind(b){
   await p.tap('[data-res=fails]');await w();let n=0,c=0;while(n<40&&!(await p.isVisible('#result'))){const a=await ask();if(a.k===q.k)c++;await hit(a,a.f);n++;await w(520)}
   ok(await p.isVisible('#result')&&c===2,`Encontrar: fallos superados en ${n} preguntas, el fallo salió ${c} veces`);
 },
+async todas(b){
+  const {p}=await mk(b,{strings:[5,6],fr:[0,1,2,3,4,5,6,7,8,9,10,11,12],mode:'all'},null,'iPhone 15 Pro');const w=t=>p.waitForTimeout(t||150);
+  const O={5:9,6:4},N={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+  const ask=async()=>{await p.waitForFunction(()=>/Todos los/.test(document.querySelector('#prompt').innerText));const pc=N[(await p.innerText('.big')).trim()];
+    const t=[];for(const s of [6,5])for(let f=0;f<=12;f++)if((O[s]+f)%12===pc)t.push([s,f]);return {pc,t}};
+  const hit=(s,f)=>p.locator(`#board .hit[data-s="${s}"][data-f="${f}"]`).tap();
+  await p.tap('#start');let q=await ask();
+  const wf=q.t.find(([s])=>s===6)[1]===1?2:1;await hit(6,wf);await w();
+  ok((await p.innerText('#prompt')).includes('eso es')&&await p.locator('#board .m.bad').count()===1,'toque equivocado: se marca y la ronda sigue');
+  for(const [s,f] of q.t)await hit(s,f);await w();
+  const n6=q.t.filter(([s])=>s===6).length,n=q.t.length;
+  ok((await st(p)).startsWith(`✓ ${n-n6}/${n}`),`el fallo cuenta para lo que faltaba en la 6ª: ${await st(p)}`);
+  ok((await p.innerText('#prompt')).includes('con fallo')&&await p.locator('#board .m.bad').count()===n6,'al acabar: las de la 6ª en rojo y espera a Siguiente');
+  await p.tap('#skip');q=await ask();await p.tap('#skip');await w();const n2=q.t.length;
+  ok(await p.locator('#board .m.q').count()===n2&&(await p.innerText('#prompt')).includes('Tócalos'),'Mostrar: enseña todas y pide tocarlas');
+  for(const [s,f] of q.t)await hit(s,f);await w();ok((await st(p)).startsWith(`✓ ${n-n6}/${n+n2}`),'lo mostrado cuenta como fallo');
+  await p.tap('#back');await w(250);ok((await p.innerText('#resTiles')).startsWith(`${n-n6}/${n+n2}`)&&!(await p.innerText('#resTiles')).includes('NaN'),'resultado: '+(await p.innerText('#resTiles')).replace(/\n/g,' '));
+  await p.tap('[data-res=fails]');await w();let r=0;
+  while(r<12&&!(await p.isVisible('#result'))){q=await ask();for(const [s,f] of q.t)await hit(s,f);r++;await w(1450)}
+  ok(await p.isVisible('#result')&&(await p.innerText('#resT'))==='¡Fallos superados!',`fallos superados tras ${r} rondas`);
+  const h=await hist(p);ok(h.length&&h.every(x=>x.k==='a'&&x.f>=0&&x.f<=12)&&h.some(x=>x.rev===1)&&h.some(x=>x.e>0),'historial de Todas (k, rev, e)');
+  // orden de 6ª a 1ª: solo se puede tocar una cuerda
+  await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('diapason-v1'));s.ord='str';localStorage.setItem('diapason-v1',JSON.stringify(s))});await p.reload();
+  await p.tap('#start');q=await ask();
+  ok(await p.locator('#board .hit[data-s="5"]').count()===0&&(await p.innerText('#prompt')).includes('Ahora en la 6ª'),'de 6ª a 1ª: empieza por la 6ª y la 5ª no se puede tocar');
+  for(const [s,f] of q.t.filter(([s])=>s===6))await hit(s,f);await w();
+  ok(await p.locator('#board .hit[data-s="6"]').count()===0&&(await p.innerText('#prompt')).includes('Ahora en la 5ª'),'acabada la 6ª, pasa a la 5ª');
+  for(const [s,f] of q.t.filter(([s])=>s===5))await hit(s,f);await w();ok((await p.innerText('#prompt')).includes('¡Todos!'),'ronda sin fallos');
+  await w(1400);ok((await p.innerText('#prompt')).includes('Todos los'),'y sigue sola');
+},
 async insecure(b){
   const {p}=await mk(b,{mic:true,mode:'find'},'http://app.test/');await p.tap('#start');await p.waitForTimeout(200);ok((await p.innerText('#micT')).includes('https'),await p.innerText('#micT'));
 },

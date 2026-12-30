@@ -25,4 +25,8 @@ await p.waitForTimeout(100);await p.click('#back');await p.waitForTimeout(200);a
 await p.click('[data-res=fails]');await p.waitForTimeout(150);await frame('5fallos');await p.click('#back');await p.waitForTimeout(200);
 if(await p.isVisible('#tabs')){await p.click('[data-tab=progress]');await frame('6progreso');await p.click('[data-tab=practice]')}
 await p.click('[data-mode=find]');await p.click('#start');await p.waitForTimeout(150);await sz('encontrar');await frame('7encontrar');
-await p.click('#back');await p.waitForTimeout(150);await p.click('#sel');await p.waitForTimeout(100);await frame('8que');await b.close();process.exit(fails?1:0)})()
+await p.click('#back');await p.waitForTimeout(150);
+await p.click('[data-mode=all]');await p.click('#start');await p.waitForTimeout(150);await sz('todas');await p.click('#board .hit');await p.waitForTimeout(60);await frame('7btodas');
+await p.click('#skip');await p.waitForTimeout(60);await frame('7ctodas_mostrar');
+await p.click('#back');await p.waitForTimeout(200);await p.click('#resClose');await p.waitForTimeout(150);await p.click('[data-mode=name]');
+await p.click('#sel');await p.waitForTimeout(100);await frame('8que');await b.close();process.exit(fails?1:0)})()

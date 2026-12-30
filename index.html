@@ -70,6 +70,7 @@ h1,h2,p{margin:0}
 .mode{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px;text-align:left;display:flex;flex-direction:column}
 .mode b{display:block;font-size:17px}.mode span{display:block;color:var(--mut);font-size:13px;line-height:1.3;margin-top:2px}
 .mode.on{border-color:var(--acc);background:#3a2c14}
+.mode:last-child:nth-child(odd){grid-column:1/-1}
 .opt{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 0;flex-wrap:wrap}
 .opt>span{font-size:15px}
 .seg{display:flex;gap:4px;background:var(--card2);padding:3px;border-radius:999px}
@@ -95,7 +96,8 @@ h1,h2,p{margin:0}
   #tabs{position:static;background:none;border:0;border-bottom:1px solid var(--line);margin-bottom:18px;padding:0}
   #tabs button{flex:none;flex-direction:row;gap:8px;height:48px;padding:0 20px;font-size:15px;border-bottom:3px solid transparent}
   #tabs button.on{border-color:var(--acc)}
-  .modes{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .modes{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .mode:last-child:nth-child(odd){grid-column:auto}
   .go{position:static}
 }
 /* móviles bajos: que quepa hasta «Qué practicar» sin desplazarse */
@@ -114,7 +116,8 @@ h1,h2,p{margin:0}
   #setup section{padding:10px 14px;margin-bottom:8px}
   #tabs button{height:44px;flex-direction:row;gap:8px}
   #tabs svg{width:20px;height:20px}
-  .modes{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .modes{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .mode:last-child:nth-child(odd){grid-column:auto}
   .mode{padding:8px 12px}
   #sel{margin:8px 0;padding:7px 14px}
   .go{bottom:calc(44px + env(safe-area-inset-bottom));padding:2px 0 6px}
@@ -152,6 +155,7 @@ h1,h2,p{margin:0}
 <button class="mode" data-mode="name"><b>Nombrar</b><span>Te marco un punto: di qué nota es</span></button>
 <button class="mode" data-mode="find"><b>Encontrar</b><span>Te doy una nota: búscala en la cuerda</span></button>
 <button class="mode" data-mode="mix"><b>Mixto</b><span>Alterna Nombrar y Encontrar</span></button>
+<button class="mode" data-mode="all"><b>Todas</b><span>Te doy una nota: tócala en todo el mástil</span></button>
 <button class="mode" data-mode="study"><b>Estudiar</b><span>Explora las notas, sin preguntas</span></button>
 </div>
 <button id="sel" aria-haspopup="dialog"><span><small>Qué practicar</small><b id="selT"></b></span><i>Cambiar</i></button>
@@ -169,12 +173,13 @@ h1,h2,p{margin:0}
 <div class="opt"><span>Objetivo diario</span><div class="seg" data-opt="goal"><button data-val="3">3 min</button><button data-val="5">5 min</button><button data-val="10">10 min</button><button data-val="15">15 min</button></div></div>
 <div class="opt"><span>Nombres</span><div class="seg" data-opt="lang"><button data-val="es">Do Re Mi</button><button data-val="en">C D E</button></div></div>
 <div class="opt"><span>Vista</span><div class="seg" data-opt="view"><button data-val="auto">Auto</button><button data-val="v">Vertical</button><button data-val="h">Horizontal</button></div></div>
+<div class="opt"><span>Orden en Todas</span><div class="seg" data-opt="ord"><button data-val="free">Libre</button><button data-val="str">De 6ª a 1ª</button></div></div>
 <div class="opt"><span>Sonido</span><div class="seg" data-opt="sound"><button data-val="1">Sí</button><button data-val="0">No</button></div></div>
 <div class="opt"><span>Responder tocando la guitarra</span><div class="seg" data-opt="mic"><button data-val="1">Sí</button><button data-val="0">No</button></div></div>
 <p id="micHint" class="hint hidden"></p>
 </section>
 <!-- subir en cada cambio que se publique y anotarlo en CHANGELOG.md -->
-<p id="ver">v1.4.1</p>
+<p id="ver">v1.5.0</p>
 </div>
 
 <div id="sheet" class="hidden" role="dialog" aria-modal="true" aria-label="Qué practicar"><div>
@@ -302,7 +307,7 @@ const NAMES={
   en:{sharp:['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'],
       flat:['C','D♭','D','E♭','E','F','G♭','G','A♭','A','B♭','B']}
 };
-const DEF={strings:[1,2,3,4,5,6],mode:'name',v:4,fr:[0,1,2,3,4,5,6,7,8,9,10,11,12],acc:'nat',lang:'en',view:'auto',sound:true,mic:false,goal:5};
+const DEF={strings:[1,2,3,4,5,6],mode:'name',v:4,fr:[0,1,2,3,4,5,6,7,8,9,10,11,12],acc:'nat',lang:'en',view:'auto',sound:true,mic:false,goal:5,ord:'free'};
 let S={...DEF};
 try{const j=JSON.parse(localStorage.getItem('diapason-v1')||'null');if(j){
   if((j.v||0)<3)delete j.fr;
@@ -384,7 +389,7 @@ function wpick(arr,wf){
 
 /* ---------- práctica diaria y racha de días ----------
    Se suma el tiempo de respuesta de cada pregunta (máx. 20 s, para no contar pausas)
-   en Nombrar, Encontrar y Mixto. Un día cuenta para la racha si llega al objetivo
+   en Nombrar, Encontrar, Mixto y Todas. Un día cuenta para la racha si llega al objetivo
    de minutos que había ese día; se guarda como «met», así cambiar el objetivo
    después no rompe la racha. */
 const DKEY='diapason-days-v1',QMAX=20000;
@@ -444,11 +449,13 @@ const toastOff=()=>{clearTimeout(toastT);$('#toast').classList.remove('show')};
 $('#toast').addEventListener('click',e=>{if(e.target.closest('button'))goBack()});
 
 /* ---------- historial de respuestas (IndexedDB) ----------
-   Cada respuesta de Nombrar, Encontrar o Mixto se guarda como un registro, para
+   Cada respuesta de Nombrar, Encontrar, Mixto o Todas se guarda como un registro, para
    poder ajustar más adelante los parámetros del aprendizaje con datos reales:
-     t: fecha (ms) · k: 'n' (Nombrar) o 'f' (Encontrar) · mix: 1 si era modo Mixto
-     s: cuerda · f: traste preguntado (Nombrar) o tocado (Encontrar) · pc: nota pedida (0-11)
-     ok: 1/0 · ms: tiempo de respuesta · thr: umbral de «lento» que tenía
+     t: fecha (ms) · k: 'n' (Nombrar), 'f' (Encontrar) o 'a' (Todas) · mix: 1 si era modo Mixto
+     s: cuerda · f: traste preguntado (Nombrar), tocado (Encontrar) o encontrado (Todas)
+     pc: nota pedida (0-11) · ok: 1/0 · ms: tiempo de respuesta · thr: umbral de «lento» que tenía
+     Solo en Todas: e: toques equivocados en esa cuerda antes de encontrarla ·
+       rev: 1 si se mostró con «Mostrar» · ord: 1 si el orden era de 6ª a 1ª
      mic: 1 si se respondió tocando la guitarra (f es null si lo tocado no cabe en el mástil visible)
    Si IndexedDB no está disponible, la app funciona igual sin historial. */
 const H={db:null,q:[],off:false};
@@ -833,7 +840,7 @@ function renderSetup(){
 function renderProg(){
   let h='';
   if(lastSess){
-    const avg=secs(lastSess.ms/lastSess.tot);
+    const avg=secs(lastSess.ms/(lastSess.nt||lastSess.tot));
     h+=`<section><h2>Última sesión</h2><p class="sess"><b>${lastSess.ok}/${lastSess.tot}</b> aciertos · media ${avg} s · mejor racha ${lastSess.best}</p></section>`;
   }
   const keys=Object.keys(P),seen=keys.length;
@@ -888,7 +895,7 @@ $('#preview').addEventListener('click',e=>{
 /* ---------- práctica ---------- */
 let kinds=[],Q=null,stats,timer=null,filterPc=null,lastTap=null,onPlay=false,lastSess=null,retry=[],qn=0,pend=null;
 // pos: peor respuesta de la sesión en cada posición (0 fallo, 1 lenta, 2 bien) · fails: notas falladas, por cuerda y nota
-const resetStats=()=>{stats={ok:0,tot:0,streak:0,best:0,ms:0,recent:[],pos:{},fails:{}}};
+const resetStats=()=>{stats={ok:0,tot:0,nt:0,streak:0,best:0,ms:0,recent:[],pos:{},fails:{}}};
 /* «Practicar los fallos»: sesión corta solo con esas notas, hasta acertar cada una FOCUS veces.
    Si son menos de 4 se añaden las más flojas de la selección, para que la respuesta no se
    sepa de la vista de la pregunta anterior. left: aciertos que faltan de cada nota fallada. */
@@ -930,7 +937,7 @@ function showResult(){
   resNext='practice';
   $('#result').classList.remove('hidden');
   $('#resT').textContent=focus&&!focusLeft()?'¡Fallos superados!':'Resultado';
-  $('#resTiles').innerHTML=`<div><b>${stats.ok}/${stats.tot}</b>aciertos</div><div><b>${secs(stats.ms/stats.tot)} s</b>de media</div><div><b>${stats.best}</b>mejor racha</div>`;
+  $('#resTiles').innerHTML=`<div><b>${stats.ok}/${stats.tot}</b>aciertos</div><div><b>${secs(stats.ms/(stats.nt||stats.tot))} s</b>de media</div><div><b>${stats.best}</b>mejor racha</div>`;
   $('#resMsg').textContent=nf?`En rojo, lo que has fallado${slow?'; en ámbar, lo que ha salido lento':''}.`
     :slow?'Sin fallos. En ámbar, las que aún te salen lentas.':'Todo bien y rápido.';
   $('#resBtns').innerHTML=(nf?`<button class="primary" data-res="fails">${nf===1?'Practicar el fallo':'Practicar los fallos'}</button><button class="second" data-res="again">Otra vez</button>`
@@ -958,6 +965,7 @@ $('#result').addEventListener('click',e=>{
 function nextQ(){
   clearTimeout(timer);
   if(S.mode==='study'){Q=null;draw();fitBoard();return}
+  if(S.mode==='all'){nextAll();fitBoard();return}
   const al=allowed(),prev=Q,cands=[];
   S.strings.forEach(s=>{for(const f of S.fr){const pc=pcAt(s,f);if(al.includes(pc)&&(!focus||focus.pool.has(fk(s,pc))))cands.push({s,f,pc})}});
   // en una sesión de fallos mandan los pendientes; el resto está para intercalar
@@ -1004,12 +1012,11 @@ function nextQ(){
 function finish(ok,chosen,t1=performance.now(),mic){
   const ms=t1-Q.t0;M.arm=performance.now();
   Q.done=true;Q.ok=ok;Q.chosen=chosen;
-  stats.tot++;stats.ms+=ms;
+  stats.tot++;stats.nt++;stats.ms+=ms;
   stats.recent.push(ok);if(stats.recent.length>RECENT)stats.recent.shift();
   hAdd({t:Date.now(),k:Q.kind==='name'?'n':'f',mix:S.mode==='mix'?1:0,s:Q.s,f:Q.kind==='name'?Q.f:Q.pick,
     pc:Q.pc,ok:ok?1:0,ms:Math.round(ms),thr:Q.slow,...(mic?{mic:1}:{})});
-  if(addPractice(ms)){const st=streak();
-    toast(`¡Objetivo cumplido! ${st===1?'Primer día':st+' días seguidos'}`)}
+  practiced(ms);
   if(ok){stats.ok++;stats.streak++;stats.best=Math.max(stats.best,stats.streak)}else stats.streak=0;
   // guarda el dominio de la posición
   const q=score(ok,ms,Q.slow);Q.ms=ms;Q.slowAns=ok&&ms>Q.slow;
@@ -1029,8 +1036,13 @@ function finish(ok,chosen,t1=performance.now(),mic){
   // acierto rápido: siguiente enseguida; acierto lento: tiempo para ver el aviso
   if(ok)timer=setTimeout(focus&&!focusLeft()?goBack:nextQ,Q.slowAns?1500:400); // fallos superados: al resultado
 }
-// esperando a que se corrija un fallo
-const fixing=()=>!!(Q&&Q.done&&!Q.ok&&!Q.fixed);
+// suma a la práctica del día y avisa al cumplir el objetivo
+function practiced(ms){
+  if(addPractice(ms)){const st=streak();
+    toast(`¡Objetivo cumplido! ${st===1?'Primer día':st+' días seguidos'}`)}
+}
+// esperando a que se corrija un fallo (en Todas la corrección va dentro de la ronda)
+const fixing=()=>!!(Q&&Q.kind!=='all'&&Q.done&&!Q.ok&&!Q.fixed);
 function fix(){Q.fixed=true;draw();timer=setTimeout(nextQ,600)}
 function answerName(pc,t1){
   if(fixing()){if(pc===Q.pc){play(Q.s,Q.f);fix()}else nope(pc);return}
@@ -1047,6 +1059,84 @@ function answerFind(f,t1,mic,pc=pcAt(Q.s,f)){
   if(!ok&&!mic){const c=fretsOf(Q.s,Q.pc)[0];setTimeout(()=>{if(onPlay)play(Q.s,c)},550)}
   finish(ok,undefined,t1,mic);
 }
+/* ---------- Todas: una nota en todas sus posiciones ----------
+   Se pide una nota y hay que tocarla en todos los trastes del rango donde está, en
+   todas las cuerdas elegidas (en una cuerda puede estar dos veces). Cada posición
+   encontrada cuenta como una respuesta: su tiempo es el que pasa desde la anterior.
+   Un toque equivocado en una cuerda es un fallo para lo que queda por encontrar en
+   esa cuerda. «Mostrar» marca lo que falta como fallo y hay que tocarlo para acabar.
+   Orden «De 6ª a 1ª»: solo se puede tocar la cuerda más grave que tenga algo pendiente.
+   En «Practicar los fallos» salen las notas falladas (y otras para intercalar); un fallo
+   de una cuerda queda superado al hacer la ronda de esa nota sin fallar en esa cuerda. */
+const targetsOf=pc=>{const t=[];[6,5,4,3,2,1].forEach(s=>{if(S.strings.includes(s))for(const f of S.fr)if(pcAt(s,f)===pc)t.push({s,f})});return t};
+const curStr=()=>(Q.targets.find(t=>!t.found)||{}).s;
+const ordered=()=>S.ord==='str'&&!Q.revealed;
+function nextAll(){
+  const prev=Q&&Q.kind==='all'?Q.pc:null;
+  let pcs=allowed().filter(pc=>targetsOf(pc).length);
+  if(focus){const fp=new Set([...focus.pool].map(k=>+k.split('-')[1]));if(pcs.some(pc=>fp.has(pc)))pcs=pcs.filter(pc=>fp.has(pc))}
+  qn++;NEWW=newWeight(stats.recent);
+  let pc=null;
+  const ri=retry.findIndex(r=>r.kind==='all'&&r.due<=qn&&r.pc!==prev&&pcs.includes(r.pc));
+  if(ri>=0)pc=retry.splice(ri,1)[0].pc;
+  // la nota se elige por el peso medio de sus posiciones: salen más las que tienen posiciones flojas;
+  // en una sesión de fallos mandan las notas con fallos pendientes
+  const pend=pc=>Object.keys(focus.left).some(k=>focus.left[k]&&+k.split('-')[1]===pc);
+  const w=pc=>{if(focus)return pend(pc)?3:.7;const t=targetsOf(pc);return t.reduce((a,x)=>a+weight(x.s,x.f),0)/t.length};
+  for(let i=0;i<60&&pc===null;i++){const c=wpick(pcs,w);if(c===prev&&pcs.length>1)continue;pc=c}
+  if(pc===null)pc=pick(pcs);
+  const t0=performance.now();
+  Q={kind:'all',pc,targets:targetsOf(pc).map(x=>({...x,found:false,err:0})),t0,tLast:t0,done:false,revealed:false,wrong:null};
+  draw();
+}
+// una posición resuelta (encontrada o mostrada): estadísticas, progreso, resumen e historial
+function logAll(t,ok,ms,timed=true){
+  const thr=slowFor(P[pk(t.s,t.f)]);
+  t.ok=ok;
+  stats.tot++;if(timed){stats.nt++;stats.ms+=ms}
+  stats.recent.push(ok);if(stats.recent.length>RECENT)stats.recent.shift();
+  if(ok){stats.ok++;stats.streak++;stats.best=Math.max(stats.best,stats.streak)}else stats.streak=0;
+  const q=score(ok,ms,thr),k=pk(t.s,t.f);
+  rec(t.s,t.f,q);
+  stats.pos[k]=Math.min(q===1?2:q?1:0,stats.pos[k]??2);
+  if(!ok)stats.fails[fk(t.s,Q.pc)]=1;
+  hAdd({t:Date.now(),k:'a',mix:0,s:t.s,f:t.f,pc:Q.pc,ok:ok?1:0,ms:Math.round(ms),thr,e:t.err,
+    rev:t.rev?1:0,ord:S.ord==='str'?1:0});
+}
+function answerAll(s,f){
+  if(!Q||Q.done)return;
+  play(s,f);
+  const now=performance.now(),t=Q.targets.find(x=>x.s===s&&x.f===f);
+  if(t&&t.found)return;
+  if(!t){
+    // sin penalización mientras se toca lo mostrado
+    Q.wrong={s,f};
+    if(!Q.revealed)Q.targets.forEach(x=>{if(x.s===s&&!x.found)x.err++});
+    draw();return;
+  }
+  t.found=true;Q.wrong=null;
+  if(!t.rev){const ms=now-Q.tLast;logAll(t,!t.err,ms);practiced(ms);saveP()}
+  Q.tLast=now;
+  if(Q.targets.every(x=>x.found))endAll(now);
+  draw();drawDay();
+}
+function revealAll(){
+  if(!Q||Q.done||Q.revealed)return;
+  const now=performance.now(),ms=now-Q.tLast;
+  Q.revealed=true;Q.wrong=null;
+  Q.targets.filter(x=>!x.found).forEach((x,i)=>{x.rev=true;logAll(x,false,i?0:ms,!i)});
+  practiced(ms);saveP();Q.tLast=now;
+  draw();drawDay();
+}
+function endAll(now){
+  Q.done=true;Q.ok=Q.targets.every(x=>x.ok);Q.total=now-Q.t0;
+  if(!Q.ok)retry.push({kind:'all',pc:Q.pc,due:qn+2+(Math.random()<.5?1:0)});
+  if(focus)S.strings.forEach(s=>{const k=fk(s,Q.pc);if(k in focus.left)
+    focus.left[k]=Q.targets.some(x=>x.s===s&&!x.ok)?FOCUS:Math.max(0,focus.left[k]-1)});
+  // sin fallos se sigue solo, tras un momento para ver la nota en todo el mástil
+  if(Q.ok)timer=setTimeout(focus&&!focusLeft()?goBack:nextQ,1300);
+}
+
 /* ---------- anclas: relacionar la nota con referencias conocidas ----------
    Referencias: las cuerdas al aire y los trastes con marca 3, 5, 7 y 12.
    - traste 0: las notas de las cuerdas al aire
@@ -1079,13 +1169,25 @@ const fretTxt=fs=>fs.map(f=>f===0?'al aire':'traste '+f).join(' o ');
 
 function draw(){
   // estadísticas y cuerdas
-  const avg=stats.tot?secs(stats.ms/stats.tot)+' s':'–';
+  const avg=stats.nt?secs(stats.ms/stats.nt)+' s':'–';
   $('#stats').textContent=S.mode==='study'?'Modo estudio':focus?`Fallos superados: ${focus.n-focusLeft()}/${focus.n} · ⏱ ${avg}`:`✓ ${stats.ok}/${stats.tot} · 🔥 ${stats.streak} · ⏱ ${avg}${NEWW===0?' · nuevas en pausa':''}`;
   $('#back').textContent=stats.tot?'Terminar':'‹ Salir';
   $('#stats').title=!focus&&NEWW===0?'Vas por debajo del 75 % de aciertos: no entran posiciones nuevas hasta que consolides las que ya practicas':'';
   // mensaje
   let p='';
-  if(S.mode==='study'){
+  if(S.mode==='all'){
+    const n=Q.targets.length,got=Q.targets.filter(x=>x.found).length;
+    if(!Q.done){
+      const where=ordered()?`Ahora en la ${curStr()}ª`:Q.revealed?'<b class="fixme">Tócalos para seguir</b>':'Tócalos en tus cuerdas';
+      const w=Q.wrong?` · <span class="badc">eso es ${name(pcAt(Q.wrong.s,Q.wrong.f))}</span>`:'';
+      p=`<div><div class="pt">Todos los <span class="big">${name(Q.pc)}</span></div><div class="ps">${where} · ${got} de ${n}${w}</div></div>${Q.revealed?'':'<button id="skip" data-act="reveal">Mostrar</button>'}`;
+    }else{
+      const bad=Q.targets.filter(x=>!x.ok);
+      const head=Q.ok?`¡Todos! ${name(Q.pc)}`:`${name(Q.pc)}: ${bad.length} de ${n} con fallo`;
+      const anc=bad.length?`<div class="anc">${bad[0].s}ª, ${bad[0].f===0?'al aire':'traste '+bad[0].f}: ${anchor(bad[0].s,bad[0].f)}</div>`:'';
+      p=`<div><div class="pt ${Q.ok?'okc':'badc'}">${head}</div><div class="ps">${n} ${n===1?'posición':'posiciones'} en ${secs(Q.total)} s</div>${anc}</div><button id="skip">Siguiente ›</button>`;
+    }
+  }else if(S.mode==='study'){
     p=`<div><div class="pt">Toca una nota para oírla</div><div class="ps">Filtra una nota abajo para verla en todas tus cuerdas</div></div>`;
   }else if(!Q.done||(Q.ok&&!Q.slowAns)){
     // pregunta en curso, o acierto rápido: no se muestra mensaje (basta el verde en el mástil)
@@ -1126,7 +1228,7 @@ function fitBoard(){
   fitW=fitSvg(svg,room,v&&S.mode!=='name'?.68:.6,v?400:1100);reveal();
 }
 function reveal(){
-  if(S.mode==='study'||kind()!=='name'&&!Q.done)return;
+  if(S.mode==='study'||S.mode==='all'||kind()!=='name'&&!Q.done)return;
   const m=[...document.querySelectorAll('#board .m')].pop();if(!m)return;
   const r=m.getBoundingClientRect(),top=$('.hud').getBoundingClientRect().bottom+6,
     pad=$('#pad'),bot=(pad.offsetHeight&&!pad.classList.contains('ghost')?pad.getBoundingClientRect().top:window.innerHeight)-6;
@@ -1137,7 +1239,18 @@ function reveal(){
 
 function drawBoard(){
   const markers=[];let o={};
-  if(S.mode==='study'){
+  if(S.mode==='all'){
+    Q.targets.forEach(x=>{
+      if(Q.done)markers.push({s:x.s,f:x.f,cls:x.ok?'ok':'bad',label:name(Q.pc)});
+      else if(x.found)markers.push({s:x.s,f:x.f,cls:x.rev?'hot':'ok',label:name(Q.pc)});
+      else if(x.rev)markers.push({s:x.s,f:x.f,cls:'q',label:name(Q.pc)});
+    });
+    if(Q.wrong&&!Q.done)markers.push({s:Q.wrong.s,f:Q.wrong.f,cls:'bad',label:name(pcAt(Q.wrong.s,Q.wrong.f))});
+    const cur=!Q.done&&ordered()?curStr():null;
+    o={markers,hitFrets:S.fr,hitStrings:Q.done?[]:cur?[cur]:S.strings,
+      ordFor:[1,2,3,4,5,6].filter(s=>!markers.some(m=>m.s===s&&m.f===0))};
+    if(cur)o.focus=cur;
+  }else if(S.mode==='study'){
     S.strings.forEach(s=>{for(const f of S.fr){
       const pc=pcAt(s,f);if(!allowed().includes(pc))continue;
       let cls=NATS.includes(pc)?'nat':'acc';
@@ -1166,7 +1279,7 @@ function drawBars(){
   const sb=$('#studyBar'),pd=$('#pad');
   sb.classList.toggle('hidden',S.mode!=='study');
   // en Mixto el hueco de las notas se reserva siempre, para que el mástil no cambie de tamaño
-  pd.classList.toggle('hidden',S.mode==='study'||S.mode==='find');
+  pd.classList.toggle('hidden',S.mode!=='name'&&S.mode!=='mix');
   pd.classList.toggle('ghost',kind()!=='name');
   if(S.mode==='study'){
     sb.innerHTML=`<button data-pc="all" class="${filterPc===null?'on':''}">Todas</button>`+
@@ -1190,13 +1303,15 @@ $('#board').addEventListener('click',e=>{
   const s=+h.dataset.s,f=+h.dataset.f;
   if(S.mode==='study'){lastTap={s,f};play(s,f);drawBoard()}
   else if(kind()==='find')answerFind(f);
+  else if(kind()==='all')answerAll(s,f);
 });
 $('#pad').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled)answerName(+b.dataset.pc)});
 $('#studyBar').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   filterPc=b.dataset.pc==='all'?null:+b.dataset.pc;lastTap=null;drawBoard();drawBars();
 });
-$('#prompt').addEventListener('click',e=>{if(e.target.closest('#skip'))nextQ()});
+$('#prompt').addEventListener('click',e=>{const b=e.target.closest('#skip');if(!b)return;
+  if(b.dataset.act==='reveal')revealAll();else nextQ()});
 
 /* ---------- teclado ---------- */
 // Nombrar: letra C D E F G A B; con alteraciones, # (o +) / b (o -) justo después.

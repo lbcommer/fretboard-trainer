@@ -8,6 +8,12 @@ Cada cambio que se publica sube el número en `index.html` (`#ver`) y se anota a
 - **Segundo número** (1.**1**.0): funciones nuevas.
 - **Primer número** (**1**.0.0): cambios que rompen algo, como el formato del progreso guardado.
 
+## 1.5.0 · 2026-12-30
+
+- Modo nuevo, **Todas**: la app pide una nota y hay que tocarla en todos los sitios donde está, en tus cuerdas y trastes. En Ajustes se elige si se toca en cualquier orden o de 6ª a 1ª.
+- Cada posición encontrada cuenta para el progreso, el mapa de calor y el objetivo del día. «Mostrar» enseña lo que falta, que cuenta como fallo.
+- «Practicar los fallos» también funciona en Todas: repite las notas falladas hasta hacerlas sin fallo dos veces.
+
 ## 1.4.1 · 2026-12-24
 
 - Responder tocando la guitarra: reconoce notas mucho más flojas, como las de un amplificador algo alejado o una eléctrica sin enchufar. El volumen mínimo se adapta al ruido de la habitación, en vez de ser fijo.
