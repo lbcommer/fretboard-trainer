@@ -26,7 +26,7 @@ El objetivo de la app es doble:
 | Práctica en los dos sentidos, mezclada | Aplicado | Modo Mixto, `kind()` |
 | Anclas y elaboración en la corrección | Aplicado | `anchor()` |
 | Sesiones cortas y diarias, con racha | Aplicado | `addPractice()`, `streak()` |
-| Transferencia al instrumento real | Pendiente | |
+| Transferencia al instrumento real | Aplicado (opcional) | `heard()`, `detector()`, `pitch()` |
 | Ajustar los parámetros con datos | Pendiente | |
 
 ## Lo que ya aplicamos
@@ -53,7 +53,7 @@ El objetivo de la app es doble:
 
 **Principio:** un fallo debe volver a practicarse pronto, pero no inmediatamente: dejar unas preguntas en medio obliga a recuperarlo de memoria y no de la vista.
 
-**En la app:** cada fallo vuelve a preguntarse 2 o 3 preguntas después (cola `retry`).
+**En la app:** cada fallo vuelve a preguntarse 2 o 3 preguntas después (cola `retry`). Al terminar, «Practicar los fallos» abre una sesión solo con las notas falladas (`makeFocus()`), que acaba al acertar cada una dos veces; un fallo reinicia su cuenta. Si son menos de cuatro, se intercalan las más flojas de la selección, para que la respuesta no se sepa por la pregunta anterior.
 
 ### 5. Repetición espaciada entre días y curva del olvido
 
@@ -67,9 +67,9 @@ El objetivo de la app es doble:
 - **Fallo:** el intervalo vuelve a 1 día.
 - **Olvido:** el dominio efectivo baja con el tiempo. Queda en el 90 % al cumplirse el intervalo y sigue bajando si no se repasa (`ret()`, `mEff()`).
 - **Prioridad:** las posiciones a las que ya les toca repaso pesan más al elegir pregunta, así que salen antes.
-- **Visible en Opciones:** el mapa de calor muestra el dominio actual, no el histórico, y aparece «Hoy toca repasar N posiciones».
+- **Visible en Progreso:** el mapa de calor muestra el dominio actual, no el histórico, y aparece «Hoy toca repasar N posiciones».
 
-**Limitación:** el factor de 2,5, el 90 % y los 180 días son valores razonables, no ajustados con datos de usuarios. Ver el pendiente 2.
+**Limitación:** el factor de 2,5, el 90 % y los 180 días son valores razonables, no ajustados con datos de usuarios. Ver el pendiente 1.
 
 ### 6. Práctica adaptativa: insistir en lo flojo
 
@@ -161,27 +161,34 @@ Cuando las nuevas están en pausa, el marcador de la sesión lo indica («nuevas
 **Principio:** la práctica distribuida rinde más que la concentrada, y el sueño consolida lo practicado: diez minutos al día superan a una hora a la semana. Un objetivo pequeño y concreto, y ver la racha de días, ayudan a crear el hábito.
 
 **En la app:**
-- **Objetivo diario** de minutos de práctica, configurable en Opciones: 3, 5, 10 o 15 minutos (5 por defecto).
+- **Objetivo diario** de minutos de práctica, configurable en Ajustes: 3, 5, 10 o 15 minutos (5 por defecto).
 - **Qué cuenta:** el tiempo de respuesta de cada pregunta en Nombrar, Encontrar, Mixto y Todas (en Todas, cada posición encontrada), con un máximo de 20 s por pregunta para no contar pausas. El modo Estudiar no cuenta, porque no es práctica de recuperación.
 - **Racha:** días seguidos con el objetivo cumplido, terminando hoy, o ayer si hoy todavía no se ha cumplido. Cada día guarda si se cumplió con el objetivo que había entonces, así que cambiar el objetivo después no rompe la racha. También se guarda el récord.
-- **Visible:** en Ajustes, la tarjeta «Hoy» muestra los minutos del día, la racha, el récord y los últimos 7 días (verde: cumplido; ocre: algo de práctica). Durante la práctica, una barra fina muestra el progreso del día, y al cumplir el objetivo aparece un aviso.
+- **Visible:** en Practicar, la tarjeta «Hoy» muestra los minutos del día y la racha. En Progreso están el récord y los últimos 7 días (verde: cumplido; ocre: algo de práctica). Durante la práctica, una barra fina muestra el progreso del día, y al cumplir el objetivo aparece un aviso que ofrece terminar, sin cortar la práctica.
 - **Sesiones cortas:** al cumplir el objetivo, el mensaje invita a parar si quieres. Lo que más cuenta es volver al día siguiente; la repetición espaciada (punto 5) ya sabe qué toca repasar.
 
 **Limitación:** todo se guarda en el navegador. Si practicas en dos dispositivos, cada uno lleva su propia racha.
+
+### 16. Transferencia al instrumento real
+
+**Principio:** el aprendizaje se transfiere mejor cuanto más se parece la práctica a la situación real (procesamiento apropiado para la transferencia).
+
+**En la app:** con la opción «Responder tocando la guitarra» (desactivada por defecto), la nota que tocas es la respuesta en Encontrar y en las preguntas de ese tipo de Mixto, y también sirve para corregir un fallo.
+
+- **Por qué no en Nombrar:** la posición ya está marcada, así que bastaría con tocarla para acertar sin recuperar el nombre, y contaría como dominada. No sería práctica de recuperación.
+- **Qué cuenta como respuesta:** solo un ataque nuevo, posterior a la pregunta (`detector()`). La nota anterior, que sigue sonando, no responde a la siguiente, y se descuenta al analizar la nueva.
+- **Tiempo:** cuenta el momento del ataque, no el del reconocimiento (unos 170 ms después), para no penalizar la velocidad.
+- **Octava equivocada:** avisa y no cuenta como fallo.
+- **Sonido:** si respondes con la guitarra, la app no repite la nota.
+- **Historial:** esas respuestas llevan `mic: 1`, para poder ajustarlas aparte. Las de Nombrar con `mic: 1` son de las versiones 1.1.x y conviene descartarlas.
+
+**Limitación:** el micrófono oye la altura, no la cuerda ni el traste, así que no distingue la misma nota tocada en otra cuerda. Los umbrales de «lento» son los mismos que al pulsar en la pantalla, aunque tocar cuesta más. Con la nota anterior aún sonando, puede confundirse si la nueva es justo un armónico suyo, y con mucha distorsión puede no detectar algún ataque.
 
 ## Lo que queda pendiente
 
 Ordenado por la relación entre impacto esperado y esfuerzo.
 
-### 1. Transferencia al instrumento real
-
-**Principio:** el aprendizaje se transfiere mejor cuanto más se parece la práctica a la situación real (procesamiento apropiado para la transferencia).
-
-**Idea:** un modo en el que la app pide una nota y el usuario la toca en su guitarra; el micrófono detecta la altura y comprueba la respuesta.
-
-**Coste:** alto. Además, el micrófono no funciona en la vista previa de Claude, solo al abrir la app directamente.
-
-### 2. Ajustar los parámetros con datos
+### 1. Ajustar los parámetros con datos
 
 **Principio:** algoritmos modernos como FSRS ajustan los intervalos a la memoria de cada persona a partir de su historial.
 
