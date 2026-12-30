@@ -202,6 +202,29 @@ async octavas(b){
   await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('diapason-v1'));s.strings=[6];s.fr=[1,2,3];localStorage.setItem('diapason-v1',JSON.stringify(s))});await p.reload();
   await p.tap('#start');await w();ok((await p.innerText('#prompt')).includes('No hay octavas')&&await p.locator('#board .hit').count()===0,'sin octavas posibles: lo dice');
 },
+async traste(b){
+  const {p}=await mk(b,{strings:[5,6],fr:[0,1,2,3,4,5,6,7,8,9,10,11,12],mode:'fret'},null,'iPhone 15 Pro');const w=t=>p.waitForTimeout(t||120);
+  const O={5:9,6:4};
+  const cur=async()=>{await p.waitForFunction(()=>/en la \dª/.test(document.querySelector('#prompt').innerText));const t=await p.innerText('#prompt');
+    const f=/al aire/.test(t)?0:+t.match(/Traste\s+(\d+)/)[1],s=+t.match(/en la (\d)ª/)[1];return {s,f,pc:(O[s]+f)%12,n:+t.match(/de (\d)/)[1]}};
+  const say=pc=>p.locator(`#pad button[data-pc="${pc}"]`).tap();
+  await p.tap('#start');let c=await cur();
+  ok(c.s===6||c.n===1,'empieza por la cuerda más grave');
+  const wrong=[0,2,4,5,7,9,11].find(x=>x!==c.pc);await say(wrong);await w();
+  ok((await p.innerText('#prompt')).includes('para seguir')&&await p.locator('#pad button.ok').count()===1,'fallo: hay que corregirlo');
+  await say((wrong+1)%12===c.pc?wrong:wrong);await w();ok((await p.innerText('#prompt')).includes('para seguir'),'otra nota mala no avanza');
+  await say(c.pc);await w();
+  for(let i=1;i<c.n;i++){const d=await cur();await say(d.pc);await w()}
+  ok((await p.innerText('#prompt')).includes('con fallo')&&await p.locator('#board .m.bad').count()===1,'fin de ronda con el fallo en rojo');
+  ok((await st(p)).startsWith(`✓ ${c.n-1}/${c.n}`),'cada cuerda cuenta como una respuesta: '+await st(p));
+  await p.tap('#skip');c=await cur();for(let i=0;i<c.n;i++){const d=await cur();await say(d.pc);await w()}
+  ok((await p.innerText('#prompt')).includes('¡Bien!'),'ronda sin fallos');await w(1450);ok(/en la \dª/.test(await p.innerText('#prompt')),'y sigue sola');
+  await p.tap('#back');await w(250);ok(await p.isVisible('[data-res=fails]'),'resultado con el fallo');
+  await p.tap('[data-res=fails]');await w();let r=0;
+  while(r<15&&!(await p.isVisible('#result'))){c=await cur();for(let i=0;i<c.n;i++){const d=await cur();await say(d.pc);await w(60)}r++;await w(1450)}
+  ok(await p.isVisible('#result')&&(await p.innerText('#resT'))==='¡Fallos superados!',`fallos superados tras ${r} rondas`);
+  const h=await hist(p);ok(h.length&&h.every(x=>x.k==='t'&&x.f>=0&&x.f<=12),'historial de Traste fijo');
+},
 async insecure(b){
   const {p}=await mk(b,{mic:true,mode:'find'},'http://app.test/');await p.tap('#start');await p.waitForTimeout(200);ok((await p.innerText('#micT')).includes('https'),await p.innerText('#micT'));
 },
