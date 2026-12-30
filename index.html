@@ -51,7 +51,7 @@ h1,h2,p{margin:0}
 #start:disabled{opacity:.4;cursor:default}
 .modes{display:grid;gap:8px}
 @media(min-width:640px){.modes{grid-template-columns:repeat(2,1fr)}}
-@media(min-width:960px){.modes{grid-template-columns:repeat(4,1fr)}}
+@media(min-width:960px){.modes{grid-template-columns:repeat(5,1fr)}}
 .mode{background:var(--card2);border:2px solid transparent;border-radius:14px;padding:12px;text-align:left}
 .mode b{display:block;font-size:17px}.mode span{color:var(--mut);font-size:14px}
 .mode.on{border-color:var(--acc);background:#3a2c14}
@@ -80,8 +80,10 @@ h1,h2,p{margin:0}
 <button class="mode" data-mode="name"><b>Nombrar</b><span>Te marco un punto del mástil y dices qué nota es.</span></button>
 <button class="mode" data-mode="find"><b>Encontrar</b><span>Te doy una nota y una cuerda; tócala en su traste.</span></button>
 <button class="mode" data-mode="mix"><b>Mixto</b><span>Alterna Nombrar y Encontrar: practicas la nota en los dos sentidos.</span></button>
+<button class="mode" data-mode="all"><b>Todas</b><span>Te doy una nota; tócala en todos los sitios donde está en tus cuerdas.</span></button>
 <button class="mode" data-mode="study"><b>Estudiar</b><span>Mira todas las notas de tus cuerdas y tócalas para oírlas.</span></button>
 </div>
+<div id="ordOpt" class="opt hidden"><span>Orden</span><div class="seg" data-opt="ord"><button data-val="free">Libre</button><button data-val="str">De 6ª a 1ª</button></div></div>
 </section>
 
 <section>
@@ -193,7 +195,7 @@ const NAMES={
   en:{sharp:['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'],
       flat:['C','D♭','D','E♭','E','F','G♭','G','A♭','A','B♭','B']}
 };
-const DEF={strings:[1,2,3,4,5,6],mode:'name',v:4,fr:[0,1,2,3,4,5,6,7,8,9,10,11,12],acc:'nat',lang:'en',view:'auto',sound:true,goal:5};
+const DEF={strings:[1,2,3,4,5,6],mode:'name',v:4,fr:[0,1,2,3,4,5,6,7,8,9,10,11,12],acc:'nat',lang:'en',view:'auto',sound:true,goal:5,ord:'free'};
 let S={...DEF};
 try{const j=JSON.parse(localStorage.getItem('diapason-v1')||'null');if(j){
   if((j.v||0)<3)delete j.fr;
@@ -330,9 +332,11 @@ function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('show')
 /* ---------- historial de respuestas (IndexedDB) ----------
    Cada respuesta de Nombrar, Encontrar o Mixto se guarda como un registro, para
    poder ajustar más adelante los parámetros del aprendizaje con datos reales:
-     t: fecha (ms) · k: 'n' (Nombrar) o 'f' (Encontrar) · mix: 1 si era modo Mixto
-     s: cuerda · f: traste preguntado (Nombrar) o tocado (Encontrar) · pc: nota pedida (0-11)
-     ok: 1/0 · ms: tiempo de respuesta · thr: umbral de «lento» que tenía
+     t: fecha (ms) · k: 'n' (Nombrar), 'f' (Encontrar) o 'a' (Todas) · mix: 1 si era modo Mixto
+     s: cuerda · f: traste preguntado (Nombrar), tocado (Encontrar) o encontrado (Todas)
+     pc: nota pedida (0-11) · ok: 1/0 · ms: tiempo de respuesta · thr: umbral de «lento» que tenía
+     Solo en Todas: e: toques equivocados en esa cuerda antes de encontrarla ·
+     rev: 1 si se mostró con «Mostrar» · ord: 1 si el orden era de 6ª a 1ª
    Si IndexedDB no está disponible, la app funciona igual sin historial. */
 const H={db:null,q:[],off:false};
 function hOpen(){
@@ -466,6 +470,7 @@ const frRange=r=>{const [a,c]=r.split('-').map(Number);return [a===1?0:a,c]};
 function renderSetup(){
   $('#strChips').innerHTML=[6,5,4,3,2,1].map(s=>`<button class="${S.strings.includes(s)?'on':''}" data-s="${s}" aria-pressed="${S.strings.includes(s)}">${s}ª<small>${name(OPEN[s])}</small></button>`).join('');
   document.querySelectorAll('#setup .mode').forEach(b=>b.classList.toggle('on',b.dataset.mode===S.mode));
+  $('#ordOpt').classList.toggle('hidden',S.mode!=='all');
   document.querySelectorAll('#setup .seg[data-opt]').forEach(sg=>{
     const cur=sg.dataset.opt==='sound'?(S.sound?'1':'0'):String(S[sg.dataset.opt]);
     sg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.val===cur));
@@ -482,7 +487,7 @@ function renderSetup(){
 function renderProg(){
   let h='';
   if(lastSess){
-    const avg=secs(lastSess.ms/lastSess.tot);
+    const avg=secs(lastSess.ms/(lastSess.nt||lastSess.tot));
     h+=`<p class="sess">Última sesión: <b>${lastSess.ok}/${lastSess.tot}</b> aciertos · media ${avg} s · mejor racha ${lastSess.best}</p>`;
   }
   const seen=Object.keys(P).length;
@@ -529,7 +534,7 @@ $('#preview').addEventListener('click',e=>{
 
 /* ---------- práctica ---------- */
 let kinds=[],Q=null,stats,timer=null,filterPc=null,lastTap=null,onPlay=false,lastSess=null,retry=[],qn=0,pend=null;
-const resetStats=()=>{stats={ok:0,tot:0,streak:0,best:0,ms:0,recent:[]}};
+const resetStats=()=>{stats={ok:0,tot:0,nt:0,streak:0,best:0,ms:0,recent:[]}};
 // tipo de la pregunta actual: en Mixto lo decide cada pregunta
 const kind=()=>S.mode==='mix'?(Q&&Q.kind)||'name':S.mode;
 
@@ -548,6 +553,7 @@ $('#back').addEventListener('click',()=>{
 function nextQ(){
   clearTimeout(timer);
   if(S.mode==='study'){Q=null;draw();return}
+  if(S.mode==='all'){nextAll();return}
   const al=allowed(),prev=Q,cands=[];
   S.strings.forEach(s=>{for(const f of S.fr){const pc=pcAt(s,f);if(al.includes(pc))cands.push({s,f,pc})}});
   let q=null;qn++;
@@ -590,7 +596,7 @@ function nextQ(){
 function finish(ok,chosen,t1=performance.now()){
   const ms=t1-Q.t0;
   Q.done=true;Q.ok=ok;Q.chosen=chosen;
-  stats.tot++;stats.ms+=ms;
+  stats.tot++;stats.nt++;stats.ms+=ms;
   stats.recent.push(ok);if(stats.recent.length>RECENT)stats.recent.shift();
   hAdd({t:Date.now(),k:Q.kind==='name'?'n':'f',mix:S.mode==='mix'?1:0,s:Q.s,f:Q.kind==='name'?Q.f:Q.pick,
     pc:Q.pc,ok:ok?1:0,ms:Math.round(ms),thr:Q.slow});
@@ -609,8 +615,8 @@ function finish(ok,chosen,t1=performance.now()){
   // acierto rápido: siguiente enseguida; acierto lento: tiempo para ver el aviso
   if(ok)timer=setTimeout(nextQ,Q.slowAns?1500:400);
 }
-// esperando a que se corrija un fallo
-const fixing=()=>!!(Q&&Q.done&&!Q.ok&&!Q.fixed);
+// esperando a que se corrija un fallo (en Todas la corrección va dentro de la ronda)
+const fixing=()=>!!(Q&&Q.kind!=='all'&&Q.done&&!Q.ok&&!Q.fixed);
 function fix(){Q.fixed=true;draw();timer=setTimeout(nextQ,600)}
 function answerName(pc,t1){
   if(fixing()){if(pc===Q.pc){play(Q.s,Q.f);fix()}else nope(pc);return}
@@ -625,6 +631,78 @@ function answerFind(f){
   if(!ok){const c=fretsOf(Q.s,Q.pc)[0];setTimeout(()=>{if(onPlay)play(Q.s,c)},550)}
   finish(ok);
 }
+/* ---------- Todas: una nota en todas sus posiciones ----------
+   Se pide una nota y hay que tocarla en todos los trastes del rango donde está, en
+   todas las cuerdas elegidas (en una cuerda puede estar dos veces). Cada posición
+   encontrada cuenta como una respuesta: su tiempo es el que pasa desde la anterior.
+   Un toque equivocado en una cuerda es un fallo para lo que queda por encontrar en
+   esa cuerda. «Mostrar» marca lo que falta como fallo y hay que tocarlo para acabar.
+   Orden «De 6ª a 1ª»: solo se puede tocar la cuerda más grave que tenga algo pendiente. */
+const targetsOf=pc=>{const t=[];[6,5,4,3,2,1].forEach(s=>{if(S.strings.includes(s))for(const f of S.fr)if(pcAt(s,f)===pc)t.push({s,f})});return t};
+const curStr=()=>(Q.targets.find(t=>!t.found)||{}).s;
+const ordered=()=>S.ord==='str'&&!Q.revealed;
+function nextAll(){
+  const prev=Q&&Q.kind==='all'?Q.pc:null;
+  const pcs=allowed().filter(pc=>targetsOf(pc).length);
+  qn++;NEWW=newWeight(stats.recent);
+  let pc=null;
+  const ri=retry.findIndex(r=>r.kind==='all'&&r.due<=qn&&r.pc!==prev&&pcs.includes(r.pc));
+  if(ri>=0)pc=retry.splice(ri,1)[0].pc;
+  // la nota se elige por el peso medio de sus posiciones: salen más las que tienen posiciones flojas
+  const w=pc=>{const t=targetsOf(pc);return t.reduce((a,x)=>a+weight(x.s,x.f),0)/t.length};
+  for(let i=0;i<60&&pc===null;i++){const c=wpick(pcs,w);if(c===prev&&pcs.length>1)continue;pc=c}
+  if(pc===null)pc=pick(pcs);
+  const t0=performance.now();
+  Q={kind:'all',pc,targets:targetsOf(pc).map(x=>({...x,found:false,err:0})),t0,tLast:t0,done:false,revealed:false,wrong:null};
+  draw();
+}
+// una posición resuelta (encontrada o mostrada): estadísticas, progreso, historial y práctica diaria
+function logAll(t,ok,ms,timed=true){
+  const thr=slowFor(P[pk(t.s,t.f)]);
+  t.ok=ok;t.ms=ms;
+  stats.tot++;if(timed){stats.nt++;stats.ms+=ms}
+  stats.recent.push(ok);if(stats.recent.length>RECENT)stats.recent.shift();
+  if(ok){stats.ok++;stats.streak++;stats.best=Math.max(stats.best,stats.streak)}else stats.streak=0;
+  rec(t.s,t.f,score(ok,ms,thr));
+  hAdd({t:Date.now(),k:'a',mix:0,s:t.s,f:t.f,pc:Q.pc,ok:ok?1:0,ms:Math.round(ms),thr,e:t.err,
+    rev:t.rev?1:0,ord:S.ord==='str'?1:0});
+}
+function practiced(ms){
+  if(addPractice(ms)){const st=streak();
+    toast(`¡Objetivo de hoy cumplido! ${st===1?'Primer día de racha':`Racha: ${st} días seguidos`}`)}
+}
+function answerAll(s,f){
+  if(!Q||Q.done)return;
+  play(s,f);
+  const now=performance.now(),t=Q.targets.find(x=>x.s===s&&x.f===f);
+  if(t&&t.found)return;
+  if(!t){
+    // sin penalización mientras se corrige lo mostrado
+    Q.wrong={s,f};
+    if(!Q.revealed)Q.targets.forEach(x=>{if(x.s===s&&!x.found)x.err++});
+    draw();return;
+  }
+  t.found=true;Q.wrong=null;
+  if(!t.rev){const ms=now-Q.tLast;logAll(t,!t.err,ms);practiced(ms);saveP()}
+  Q.tLast=now;
+  if(Q.targets.every(x=>x.found))endAll(now);
+  draw();drawDay();
+}
+function revealAll(){
+  if(!Q||Q.done||Q.revealed)return;
+  const now=performance.now(),ms=now-Q.tLast;
+  Q.revealed=true;Q.wrong=null;
+  Q.targets.filter(x=>!x.found).forEach((x,i)=>{x.rev=true;logAll(x,false,i?0:ms,!i)});
+  practiced(ms);saveP();Q.tLast=now;
+  draw();drawDay();
+}
+function endAll(now){
+  Q.done=true;Q.ok=Q.targets.every(x=>x.ok);Q.total=now-Q.t0;
+  if(!Q.ok)retry.push({kind:'all',pc:Q.pc,due:qn+2+(Math.random()<.5?1:0)});
+  // sin fallos se sigue solo, tras un momento para ver la nota en todo el mástil
+  if(Q.ok)timer=setTimeout(nextQ,1300);
+}
+
 /* ---------- anclas: relacionar la nota con referencias conocidas ----------
    Referencias: las cuerdas al aire y los trastes con marca 3, 5, 7 y 12.
    - traste 0: las notas de las cuerdas al aire
@@ -657,12 +735,24 @@ const fretTxt=fs=>fs.map(f=>f===0?'al aire':'traste '+f).join(' o ');
 
 function draw(){
   // estadísticas y cuerdas
-  const avg=stats.tot?secs(stats.ms/stats.tot)+' s':'–';
+  const avg=stats.nt?secs(stats.ms/stats.nt)+' s':'–';
   $('#stats').textContent=S.mode==='study'?'Modo estudio':`✓ ${stats.ok}/${stats.tot} · 🔥 ${stats.streak} · ⏱ ${avg}${NEWW===0?' · nuevas en pausa':''}`;
   $('#stats').title=NEWW===0?'Vas por debajo del 75 % de aciertos: no entran posiciones nuevas hasta que consolides las que ya practicas':'';
   // mensaje
   let p='';
-  if(S.mode==='study'){
+  if(S.mode==='all'){
+    const n=Q.targets.length,got=Q.targets.filter(x=>x.found).length;
+    if(!Q.done){
+      const where=ordered()?`Ahora en la ${curStr()}ª`:Q.revealed?'<b class="fixme">Tócalos para seguir</b>':'Tócalos en tus cuerdas';
+      const w=Q.wrong?` · <span class="badc">eso es ${name(pcAt(Q.wrong.s,Q.wrong.f))}</span>`:'';
+      p=`<div><div class="pt">Todos los <span class="big">${name(Q.pc)}</span></div><div class="ps">${where} · ${got} de ${n}${w}</div></div>${Q.revealed?'':'<button id="skip" data-act="reveal">Mostrar</button>'}`;
+    }else{
+      const bad=Q.targets.filter(x=>!x.ok);
+      const head=Q.ok?`¡Todos! ${name(Q.pc)}`:`${name(Q.pc)}: ${bad.length} de ${n} con fallo`;
+      const anc=bad.length?`<div class="anc">${bad[0].s}ª, ${bad[0].f===0?'al aire':'traste '+bad[0].f}: ${anchor(bad[0].s,bad[0].f)}</div>`:'';
+      p=`<div><div class="pt ${Q.ok?'okc':'badc'}">${head}</div><div class="ps">${n} ${n===1?'posición':'posiciones'} en ${secs(Q.total)} s</div>${anc}</div><button id="skip">Siguiente ›</button>`;
+    }
+  }else if(S.mode==='study'){
     p=`<div><div class="pt">Toca una nota para oírla</div><div class="ps">Filtra una nota abajo para verla en todas tus cuerdas</div></div>`;
   }else if(!Q.done||(Q.ok&&!Q.slowAns)){
     // pregunta en curso, o acierto rápido: no se muestra mensaje (basta el verde en el mástil)
@@ -687,7 +777,18 @@ function draw(){
 
 function drawBoard(){
   const markers=[];let o={};
-  if(S.mode==='study'){
+  if(S.mode==='all'){
+    Q.targets.forEach(x=>{
+      if(Q.done)markers.push({s:x.s,f:x.f,cls:x.ok?'ok':'bad',label:name(Q.pc)});
+      else if(x.found)markers.push({s:x.s,f:x.f,cls:x.rev?'hot':'ok',label:name(Q.pc)});
+      else if(x.rev)markers.push({s:x.s,f:x.f,cls:'q',label:name(Q.pc)});
+    });
+    if(Q.wrong&&!Q.done)markers.push({s:Q.wrong.s,f:Q.wrong.f,cls:'bad',label:name(pcAt(Q.wrong.s,Q.wrong.f))});
+    const cur=!Q.done&&ordered()?curStr():null;
+    o={markers,hitFrets:S.fr,hitStrings:Q.done?[]:cur?[cur]:S.strings,
+      ordFor:[1,2,3,4,5,6].filter(s=>!markers.some(m=>m.s===s&&m.f===0))};
+    if(cur)o.focus=cur;
+  }else if(S.mode==='study'){
     S.strings.forEach(s=>{for(const f of S.fr){
       const pc=pcAt(s,f);if(!allowed().includes(pc))continue;
       let cls=NATS.includes(pc)?'nat':'acc';
@@ -737,13 +838,15 @@ $('#board').addEventListener('click',e=>{
   const s=+h.dataset.s,f=+h.dataset.f;
   if(S.mode==='study'){lastTap={s,f};play(s,f);drawBoard()}
   else if(kind()==='find')answerFind(f);
+  else if(kind()==='all')answerAll(s,f);
 });
 $('#pad').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled)answerName(+b.dataset.pc)});
 $('#studyBar').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   filterPc=b.dataset.pc==='all'?null:+b.dataset.pc;lastTap=null;drawBoard();drawBars();
 });
-$('#prompt').addEventListener('click',e=>{if(e.target.closest('#skip'))nextQ()});
+$('#prompt').addEventListener('click',e=>{const b=e.target.closest('#skip');if(!b)return;
+  if(b.dataset.act==='reveal')revealAll();else nextQ()});
 
 /* ---------- teclado ---------- */
 // Nombrar: letra C D E F G A B; con alteraciones, # (o +) / b (o -) justo después.
