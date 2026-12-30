@@ -96,7 +96,7 @@ h1,h2,p{margin:0}
   #tabs{position:static;background:none;border:0;border-bottom:1px solid var(--line);margin-bottom:18px;padding:0}
   #tabs button{flex:none;flex-direction:row;gap:8px;height:48px;padding:0 20px;font-size:15px;border-bottom:3px solid transparent}
   #tabs button.on{border-color:var(--acc)}
-  .modes{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .modes{grid-template-columns:repeat(3,minmax(0,1fr))}
   .mode:last-child:nth-child(odd){grid-column:auto}
   .go{position:static}
 }
@@ -116,7 +116,7 @@ h1,h2,p{margin:0}
   #setup section{padding:10px 14px;margin-bottom:8px}
   #tabs button{height:44px;flex-direction:row;gap:8px}
   #tabs svg{width:20px;height:20px}
-  .modes{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .modes{grid-template-columns:repeat(6,minmax(0,1fr))}
   .mode:last-child:nth-child(odd){grid-column:auto}
   .mode{padding:8px 12px}
   #sel{margin:8px 0;padding:7px 14px}
@@ -152,11 +152,12 @@ h1,h2,p{margin:0}
 <h1>Diapasón</h1>
 <section id="today"></section>
 <div class="modes">
-<button class="mode" data-mode="name"><b>Nombrar</b><span>Te marco un punto: di qué nota es</span></button>
-<button class="mode" data-mode="find"><b>Encontrar</b><span>Te doy una nota: búscala en la cuerda</span></button>
-<button class="mode" data-mode="mix"><b>Mixto</b><span>Alterna Nombrar y Encontrar</span></button>
-<button class="mode" data-mode="all"><b>Todas</b><span>Te doy una nota: tócala en todo el mástil</span></button>
-<button class="mode" data-mode="study"><b>Estudiar</b><span>Explora las notas, sin preguntas</span></button>
+<button class="mode" data-mode="name"><b>Nombrar</b><span>Di qué nota es</span></button>
+<button class="mode" data-mode="find"><b>Encontrar</b><span>Búscala en una cuerda</span></button>
+<button class="mode" data-mode="mix"><b>Mixto</b><span>Nombrar y Encontrar</span></button>
+<button class="mode" data-mode="all"><b>Todas</b><span>Todas sus posiciones</span></button>
+<button class="mode" data-mode="oct"><b>Octavas</b><span>Toca sus octavas</span></button>
+<button class="mode" data-mode="study"><b>Estudiar</b><span>Explora, sin preguntas</span></button>
 </div>
 <button id="sel" aria-haspopup="dialog"><span><small>Qué practicar</small><b id="selT"></b></span><i>Cambiar</i></button>
 <div class="go"><button id="start" class="primary">Empezar</button></div>
@@ -179,7 +180,7 @@ h1,h2,p{margin:0}
 <p id="micHint" class="hint hidden"></p>
 </section>
 <!-- subir en cada cambio que se publique y anotarlo en CHANGELOG.md -->
-<p id="ver">v1.5.0</p>
+<p id="ver">v1.6.0</p>
 </div>
 
 <div id="sheet" class="hidden" role="dialog" aria-modal="true" aria-label="Qué practicar"><div>
@@ -263,6 +264,7 @@ svg.fb{display:block;margin:0 auto;touch-action:manipulation}
 .m.faint{opacity:.2}
 .m.hot circle,.m.tap circle,.m.q circle{fill:var(--acc)}
 .m.ok circle{fill:var(--ok)}
+.m.ref circle{fill:#f4ead5;stroke:var(--acc);stroke-width:3.5}
 .m.bad circle{fill:var(--bad)}.m.bad text{fill:#fff}
 .m.q{animation:pulse 1.2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
 @keyframes pulse{50%{transform:scale(1.15)}}
@@ -389,7 +391,7 @@ function wpick(arr,wf){
 
 /* ---------- práctica diaria y racha de días ----------
    Se suma el tiempo de respuesta de cada pregunta (máx. 20 s, para no contar pausas)
-   en Nombrar, Encontrar, Mixto y Todas. Un día cuenta para la racha si llega al objetivo
+   en Nombrar, Encontrar, Mixto, Todas y Octavas. Un día cuenta para la racha si llega al objetivo
    de minutos que había ese día; se guarda como «met», así cambiar el objetivo
    después no rompe la racha. */
 const DKEY='diapason-days-v1',QMAX=20000;
@@ -449,13 +451,14 @@ const toastOff=()=>{clearTimeout(toastT);$('#toast').classList.remove('show')};
 $('#toast').addEventListener('click',e=>{if(e.target.closest('button'))goBack()});
 
 /* ---------- historial de respuestas (IndexedDB) ----------
-   Cada respuesta de Nombrar, Encontrar, Mixto o Todas se guarda como un registro, para
+   Cada respuesta de Nombrar, Encontrar, Mixto, Todas u Octavas se guarda como un registro, para
    poder ajustar más adelante los parámetros del aprendizaje con datos reales:
-     t: fecha (ms) · k: 'n' (Nombrar), 'f' (Encontrar) o 'a' (Todas) · mix: 1 si era modo Mixto
-     s: cuerda · f: traste preguntado (Nombrar), tocado (Encontrar) o encontrado (Todas)
+     t: fecha (ms) · k: 'n' (Nombrar), 'f' (Encontrar), 'a' (Todas) u 'o' (Octavas) · mix: 1 si era modo Mixto
+     s: cuerda · f: traste preguntado (Nombrar), tocado (Encontrar) o encontrado (Todas, Octavas)
      pc: nota pedida (0-11) · ok: 1/0 · ms: tiempo de respuesta · thr: umbral de «lento» que tenía
-     Solo en Todas: e: toques equivocados en esa cuerda antes de encontrarla ·
-       rev: 1 si se mostró con «Mostrar» · ord: 1 si el orden era de 6ª a 1ª
+     Solo en Todas y Octavas: e: toques equivocados en esa cuerda antes de encontrarla ·
+       rev: 1 si se mostró con «Mostrar» · ord: 1 si el orden era de 6ª a 1ª (Todas)
+       · rs, rf: cuerda y traste de la nota marcada (Octavas)
      mic: 1 si se respondió tocando la guitarra (f es null si lo tocado no cabe en el mástil visible)
    Si IndexedDB no está disponible, la app funciona igual sin historial. */
 const H={db:null,q:[],off:false};
@@ -755,7 +758,7 @@ function renderBoard(el,o={}){
   const r=vert?15:16;
   (o.markers||[]).forEach(m=>{
     const lab=m.label,lg=lab.length>=3?' long':'';
-    h+=`<g class="m ${m.cls}${lg}">`+circ(cen(m.f),ac(m.s),r,'')+txt(cen(m.f),ac(m.s),lab,'')+'</g>';
+    h+=`<g class="m ${m.cls}${lg}" data-s="${m.s}" data-f="${m.f}">`+circ(cen(m.f),ac(m.s),r,'')+txt(cen(m.f),ac(m.s),lab,'')+'</g>';
   });
   // casillas de traste (ajustes), alineadas con cada traste
   if(o.toggles)for(let f=0;f<=N;f++){
@@ -965,7 +968,7 @@ $('#result').addEventListener('click',e=>{
 function nextQ(){
   clearTimeout(timer);
   if(S.mode==='study'){Q=null;draw();fitBoard();return}
-  if(S.mode==='all'){nextAll();fitBoard();return}
+  if(multi()){nextAll();fitBoard();return}
   const al=allowed(),prev=Q,cands=[];
   S.strings.forEach(s=>{for(const f of S.fr){const pc=pcAt(s,f);if(al.includes(pc)&&(!focus||focus.pool.has(fk(s,pc))))cands.push({s,f,pc})}});
   // en una sesión de fallos mandan los pendientes; el resto está para intercalar
@@ -1042,7 +1045,7 @@ function practiced(ms){
     toast(`¡Objetivo cumplido! ${st===1?'Primer día':st+' días seguidos'}`)}
 }
 // esperando a que se corrija un fallo (en Todas la corrección va dentro de la ronda)
-const fixing=()=>!!(Q&&Q.kind!=='all'&&Q.done&&!Q.ok&&!Q.fixed);
+const fixing=()=>!!(Q&&!Q.multi&&Q.done&&!Q.ok&&!Q.fixed);
 function fix(){Q.fixed=true;draw();timer=setTimeout(nextQ,600)}
 function answerName(pc,t1){
   if(fixing()){if(pc===Q.pc){play(Q.s,Q.f);fix()}else nope(pc);return}
@@ -1059,37 +1062,53 @@ function answerFind(f,t1,mic,pc=pcAt(Q.s,f)){
   if(!ok&&!mic){const c=fretsOf(Q.s,Q.pc)[0];setTimeout(()=>{if(onPlay)play(Q.s,c)},550)}
   finish(ok,undefined,t1,mic);
 }
-/* ---------- Todas: una nota en todas sus posiciones ----------
-   Se pide una nota y hay que tocarla en todos los trastes del rango donde está, en
-   todas las cuerdas elegidas (en una cuerda puede estar dos veces). Cada posición
-   encontrada cuenta como una respuesta: su tiempo es el que pasa desde la anterior.
-   Un toque equivocado en una cuerda es un fallo para lo que queda por encontrar en
-   esa cuerda. «Mostrar» marca lo que falta como fallo y hay que tocarlo para acabar.
-   Orden «De 6ª a 1ª»: solo se puede tocar la cuerda más grave que tenga algo pendiente.
+/* ---------- Todas y Octavas: rondas de varias posiciones ----------
+   Todas: se pide una nota y hay que tocarla en todos los trastes del rango donde está, en
+   todas las cuerdas elegidas (en una cuerda puede estar dos veces).
+   Octavas: se marca una posición y hay que tocar la misma nota una octava más aguda y una
+   más grave, en las cuerdas y trastes elegidos. Tocar esa nota a la misma altura o a dos
+   octavas es un fallo, y se explica.
+   En las dos, cada posición encontrada cuenta como una respuesta: su tiempo es el que pasa
+   desde la anterior. Un toque equivocado en una cuerda es un fallo para lo que queda por
+   encontrar en esa cuerda (si no queda nada, para todo lo que falta). «Mostrar» marca lo
+   que falta como fallo y hay que tocarlo.
+   Orden «De 6ª a 1ª» (solo Todas): solo se puede tocar la cuerda más grave con algo pendiente.
    En «Practicar los fallos» salen las notas falladas (y otras para intercalar); un fallo
-   de una cuerda queda superado al hacer la ronda de esa nota sin fallar en esa cuerda. */
-const targetsOf=pc=>{const t=[];[6,5,4,3,2,1].forEach(s=>{if(S.strings.includes(s))for(const f of S.fr)if(pcAt(s,f)===pc)t.push({s,f})});return t};
+   de una cuerda queda superado al hacer una ronda de esa nota sin fallar en esa cuerda. */
+const multi=()=>S.mode==='all'||S.mode==='oct';
+const midi=(s,f)=>MIDI[s]+f;
+const sel=()=>{const t=[];[6,5,4,3,2,1].forEach(s=>{if(S.strings.includes(s))for(const f of S.fr)t.push({s,f})});return t};
+const targetsOf=pc=>sel().filter(x=>pcAt(x.s,x.f)===pc);
+const octsOf=(s,f)=>sel().filter(x=>Math.abs(midi(x.s,x.f)-midi(s,f))===12);
 const curStr=()=>(Q.targets.find(t=>!t.found)||{}).s;
-const ordered=()=>S.ord==='str'&&!Q.revealed;
+const ordered=()=>S.mode==='all'&&S.ord==='str'&&!Q.revealed;
 function nextAll(){
-  const prev=Q&&Q.kind==='all'?Q.pc:null;
-  let pcs=allowed().filter(pc=>targetsOf(pc).length);
-  if(focus){const fp=new Set([...focus.pool].map(k=>+k.split('-')[1]));if(pcs.some(pc=>fp.has(pc)))pcs=pcs.filter(pc=>fp.has(pc))}
+  const oct=S.mode==='oct',prev=Q&&Q.multi?Q:null,al=allowed();
   qn++;NEWW=newWeight(stats.recent);
-  let pc=null;
-  const ri=retry.findIndex(r=>r.kind==='all'&&r.due<=qn&&r.pc!==prev&&pcs.includes(r.pc));
-  if(ri>=0)pc=retry.splice(ri,1)[0].pc;
-  // la nota se elige por el peso medio de sus posiciones: salen más las que tienen posiciones flojas;
-  // en una sesión de fallos mandan las notas con fallos pendientes
-  const pend=pc=>Object.keys(focus.left).some(k=>focus.left[k]&&+k.split('-')[1]===pc);
-  const w=pc=>{if(focus)return pend(pc)?3:.7;const t=targetsOf(pc);return t.reduce((a,x)=>a+weight(x.s,x.f),0)/t.length};
-  for(let i=0;i<60&&pc===null;i++){const c=wpick(pcs,w);if(c===prev&&pcs.length>1)continue;pc=c}
-  if(pc===null)pc=pick(pcs);
+  // en una sesión de fallos mandan las notas con fallos pendientes en alguna de sus cuerdas
+  const due=ts=>ts.some(x=>focus.left[fk(x.s,pcAt(x.s,x.f))]);
+  const avg=ts=>ts.reduce((a,x)=>a+weight(x.s,x.f),0)/ts.length;
+  const w=c=>focus?(due(c.t)?3:.7):avg(c.t);
+  // candidatos: en Todas, cada nota; en Octavas, cada posición marcable que tenga alguna octava
+  let cands=oct?sel().filter(x=>al.includes(pcAt(x.s,x.f))).map(x=>({ref:x,pc:pcAt(x.s,x.f),t:octsOf(x.s,x.f)})).filter(c=>c.t.length)
+    :al.map(pc=>({pc,t:targetsOf(pc)})).filter(c=>c.t.length);
+  if(!cands.length){Q={multi:true,kind:S.mode,none:true,targets:[],done:false};draw();return}
+  if(focus){const inPool=cands.filter(c=>c.t.some(x=>focus.pool.has(fk(x.s,c.pc))));if(inPool.length)cands=inPool}
+  const same=(a,b)=>a&&b&&(oct?a.ref&&b.ref&&a.ref.s===b.ref.s&&a.ref.f===b.ref.f:a.pc===b.pc);
+  let c=null;
+  const ri=retry.findIndex(r=>r.kind===S.mode&&r.due<=qn&&!same(r,prev)&&cands.some(x=>same(x,r)));
+  if(ri>=0){const r=retry.splice(ri,1)[0];c=cands.find(x=>same(x,r))}
+  for(let i=0;i<60&&!c;i++){const x=wpick(cands,w);if(same(x,prev)&&cands.length>1)continue;c=x}
+  if(!c)c=pick(cands);
   const t0=performance.now();
-  Q={kind:'all',pc,targets:targetsOf(pc).map(x=>({...x,found:false,err:0})),t0,tLast:t0,done:false,revealed:false,wrong:null};
+  Q={multi:true,kind:S.mode,pc:c.pc,ref:c.ref,targets:c.t.map(x=>({...x,found:false,err:0})),t0,tLast:t0,done:false,revealed:false,wrong:null};
   draw();
 }
-// una posición resuelta (encontrada o mostrada): estadísticas, progreso, resumen e historial
+// forma de octava, de la posición marcada a otra: «2 cuerdas hacia la 1ª y 2 trastes hacia el cuerpo»
+function octShape(a,b){
+  const ds=Math.abs(a.s-b.s),df=b.f-a.f,n=Math.abs(df),tr=`${n} ${n===1?'traste':'trastes'} hacia ${df>0?'el cuerpo':'la cejuela'}`;
+  return ds?`desde la ${a.s}ª, ${ds} ${ds===1?'cuerda':'cuerdas'} hacia la ${b.s<a.s?'1ª':'6ª'} y ${tr}`:`en la misma cuerda, ${tr}`;
+}
 function logAll(t,ok,ms,timed=true){
   const thr=slowFor(P[pk(t.s,t.f)]);
   t.ok=ok;
@@ -1100,18 +1119,20 @@ function logAll(t,ok,ms,timed=true){
   rec(t.s,t.f,q);
   stats.pos[k]=Math.min(q===1?2:q?1:0,stats.pos[k]??2);
   if(!ok)stats.fails[fk(t.s,Q.pc)]=1;
-  hAdd({t:Date.now(),k:'a',mix:0,s:t.s,f:t.f,pc:Q.pc,ok:ok?1:0,ms:Math.round(ms),thr,e:t.err,
-    rev:t.rev?1:0,ord:S.ord==='str'?1:0});
+  hAdd({t:Date.now(),k:Q.kind==='oct'?'o':'a',mix:0,s:t.s,f:t.f,pc:Q.pc,ok:ok?1:0,ms:Math.round(ms),thr,e:t.err,
+    rev:t.rev?1:0,...(Q.ref?{rs:Q.ref.s,rf:Q.ref.f}:{ord:S.ord==='str'?1:0})});
 }
 function answerAll(s,f){
-  if(!Q||Q.done)return;
+  if(!Q||Q.done||Q.none)return;
   play(s,f);
+  if(Q.ref&&Q.ref.s===s&&Q.ref.f===f)return;  // la nota marcada: no cuenta
   const now=performance.now(),t=Q.targets.find(x=>x.s===s&&x.f===f);
   if(t&&t.found)return;
   if(!t){
     // sin penalización mientras se toca lo mostrado
     Q.wrong={s,f};
-    if(!Q.revealed)Q.targets.forEach(x=>{if(x.s===s&&!x.found)x.err++});
+    // fallo para lo pendiente en esa cuerda; si en ella no queda nada, para todo lo pendiente
+    if(!Q.revealed){const pend=Q.targets.filter(x=>!x.found),here=pend.filter(x=>x.s===s);(here.length?here:pend).forEach(x=>x.err++)}
     draw();return;
   }
   t.found=true;Q.wrong=null;
@@ -1130,8 +1151,9 @@ function revealAll(){
 }
 function endAll(now){
   Q.done=true;Q.ok=Q.targets.every(x=>x.ok);Q.total=now-Q.t0;
-  if(!Q.ok)retry.push({kind:'all',pc:Q.pc,due:qn+2+(Math.random()<.5?1:0)});
-  if(focus)S.strings.forEach(s=>{const k=fk(s,Q.pc);if(k in focus.left)
+  if(!Q.ok)retry.push({kind:Q.kind,pc:Q.pc,ref:Q.ref,due:qn+2+(Math.random()<.5?1:0)});
+  // solo las cuerdas que tenían algo que encontrar en esta ronda
+  if(focus)new Set(Q.targets.map(x=>x.s)).forEach(s=>{const k=fk(s,Q.pc);if(k in focus.left)
     focus.left[k]=Q.targets.some(x=>x.s===s&&!x.ok)?FOCUS:Math.max(0,focus.left[k]-1)});
   // sin fallos se sigue solo, tras un momento para ver la nota en todo el mástil
   if(Q.ok)timer=setTimeout(focus&&!focusLeft()?goBack:nextQ,1300);
@@ -1175,16 +1197,22 @@ function draw(){
   $('#stats').title=!focus&&NEWW===0?'Vas por debajo del 75 % de aciertos: no entran posiciones nuevas hasta que consolides las que ya practicas':'';
   // mensaje
   let p='';
-  if(S.mode==='all'){
-    const n=Q.targets.length,got=Q.targets.filter(x=>x.found).length;
+  if(multi()&&Q.none){
+    p=`<div><div class="pt">No hay octavas que buscar</div><div class="ps">Con estas cuerdas y trastes ninguna nota tiene su octava. Añade cuerdas o trastes en «Qué practicar».</div></div>`;
+  }else if(multi()){
+    const n=Q.targets.length,got=Q.targets.filter(x=>x.found).length,oct=Q.kind==='oct',them=oct?'Tócalas':'Tócalos';
     if(!Q.done){
-      const where=ordered()?`Ahora en la ${curStr()}ª`:Q.revealed?'<b class="fixme">Tócalos para seguir</b>':'Tócalos en tus cuerdas';
-      const w=Q.wrong?` · <span class="badc">eso es ${name(pcAt(Q.wrong.s,Q.wrong.f))}</span>`:'';
-      p=`<div><div class="pt">Todos los <span class="big">${name(Q.pc)}</span></div><div class="ps">${where} · ${got} de ${n}${w}</div></div>${Q.revealed?'':'<button id="skip" data-act="reveal">Mostrar</button>'}`;
+      const where=ordered()?`Ahora en la ${curStr()}ª`:Q.revealed?`<b class="fixme">${them} para seguir</b>`:oct?'La misma nota, una octava arriba o abajo':'Tócalos en tus cuerdas';
+      let w='';
+      if(Q.wrong){const {s,f}=Q.wrong,d=Math.abs(midi(s,f)-midi(Q.ref?Q.ref.s:s,Q.ref?Q.ref.f:f));
+        w=` · <span class="badc">eso es ${name(pcAt(s,f))}${oct&&pcAt(s,f)===Q.pc?(d?', a dos octavas':', a la misma altura'):''}</span>`}
+      p=`<div><div class="pt">${oct?'Octavas de':'Todos los'} <span class="big">${name(Q.pc)}</span></div><div class="ps">${where} · ${got} de ${n}${w}</div></div>${Q.revealed?'':'<button id="skip" data-act="reveal">Mostrar</button>'}`;
     }else{
       const bad=Q.targets.filter(x=>!x.ok);
-      const head=Q.ok?`¡Todos! ${name(Q.pc)}`:`${name(Q.pc)}: ${bad.length} de ${n} con fallo`;
-      const anc=bad.length?`<div class="anc">${bad[0].s}ª, ${bad[0].f===0?'al aire':'traste '+bad[0].f}: ${anchor(bad[0].s,bad[0].f)}</div>`:'';
+      const head=Q.ok?(oct?`¡Bien! Octavas de ${name(Q.pc)}`:`¡Todos! ${name(Q.pc)}`):`${name(Q.pc)}: ${bad.length} de ${n} con fallo`;
+      // en Octavas, la forma desde la nota marcada; en Todas, una referencia conocida
+      const anc=!bad.length?'':oct?`<div class="anc">${octShape(Q.ref,bad[0])}</div>`
+        :`<div class="anc">${bad[0].s}ª, ${bad[0].f===0?'al aire':'traste '+bad[0].f}: ${anchor(bad[0].s,bad[0].f)}</div>`;
       p=`<div><div class="pt ${Q.ok?'okc':'badc'}">${head}</div><div class="ps">${n} ${n===1?'posición':'posiciones'} en ${secs(Q.total)} s</div>${anc}</div><button id="skip">Siguiente ›</button>`;
     }
   }else if(S.mode==='study'){
@@ -1228,7 +1256,7 @@ function fitBoard(){
   fitW=fitSvg(svg,room,v&&S.mode!=='name'?.68:.6,v?400:1100);reveal();
 }
 function reveal(){
-  if(S.mode==='study'||S.mode==='all'||kind()!=='name'&&!Q.done)return;
+  if(S.mode==='study'||multi()||kind()!=='name'&&!Q.done)return;
   const m=[...document.querySelectorAll('#board .m')].pop();if(!m)return;
   const r=m.getBoundingClientRect(),top=$('.hud').getBoundingClientRect().bottom+6,
     pad=$('#pad'),bot=(pad.offsetHeight&&!pad.classList.contains('ghost')?pad.getBoundingClientRect().top:window.innerHeight)-6;
@@ -1239,7 +1267,8 @@ function reveal(){
 
 function drawBoard(){
   const markers=[];let o={};
-  if(S.mode==='all'){
+  if(multi()){
+    if(Q.ref)markers.push({s:Q.ref.s,f:Q.ref.f,cls:'ref',label:name(Q.pc)});
     Q.targets.forEach(x=>{
       if(Q.done)markers.push({s:x.s,f:x.f,cls:x.ok?'ok':'bad',label:name(Q.pc)});
       else if(x.found)markers.push({s:x.s,f:x.f,cls:x.rev?'hot':'ok',label:name(Q.pc)});
@@ -1247,7 +1276,7 @@ function drawBoard(){
     });
     if(Q.wrong&&!Q.done)markers.push({s:Q.wrong.s,f:Q.wrong.f,cls:'bad',label:name(pcAt(Q.wrong.s,Q.wrong.f))});
     const cur=!Q.done&&ordered()?curStr():null;
-    o={markers,hitFrets:S.fr,hitStrings:Q.done?[]:cur?[cur]:S.strings,
+    o={markers,hitFrets:S.fr,hitStrings:Q.done||Q.none?[]:cur?[cur]:S.strings,
       ordFor:[1,2,3,4,5,6].filter(s=>!markers.some(m=>m.s===s&&m.f===0))};
     if(cur)o.focus=cur;
   }else if(S.mode==='study'){
@@ -1303,7 +1332,7 @@ $('#board').addEventListener('click',e=>{
   const s=+h.dataset.s,f=+h.dataset.f;
   if(S.mode==='study'){lastTap={s,f};play(s,f);drawBoard()}
   else if(kind()==='find')answerFind(f);
-  else if(kind()==='all')answerAll(s,f);
+  else if(multi())answerAll(s,f);
 });
 $('#pad').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled)answerName(+b.dataset.pc)});
 $('#studyBar').addEventListener('click',e=>{

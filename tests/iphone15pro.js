@@ -28,5 +28,9 @@ await p.click('[data-mode=find]');await p.click('#start');await p.waitForTimeout
 await p.click('#back');await p.waitForTimeout(150);
 await p.click('[data-mode=all]');await p.click('#start');await p.waitForTimeout(150);await sz('todas');await p.click('#board .hit');await p.waitForTimeout(60);await frame('7btodas');
 await p.click('#skip');await p.waitForTimeout(60);await frame('7ctodas_mostrar');
+await p.click('#back');await p.waitForTimeout(200);await p.click('#resClose');await p.waitForTimeout(150);
+await p.click('[data-mode=oct]');await p.click('#start');await p.waitForTimeout(150);await sz('octavas');await frame('7doctavas');
+await p.click('#skip');await p.waitForTimeout(60);for(let k=0;k<6&&await p.$('#board .m.q');k++){const g=await p.$('#board .m.q');await p.click(`#board .hit[data-s="${await g.getAttribute('data-s')}"][data-f="${await g.getAttribute('data-f')}"]`)}
+await p.waitForTimeout(80);await frame('7eoctavas_fin');
 await p.click('#back');await p.waitForTimeout(200);await p.click('#resClose');await p.waitForTimeout(150);await p.click('[data-mode=name]');
 await p.click('#sel');await p.waitForTimeout(100);await frame('8que');await b.close();process.exit(fails?1:0)})()

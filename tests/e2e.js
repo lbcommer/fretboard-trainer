@@ -177,6 +177,31 @@ async todas(b){
   for(const [s,f] of q.t.filter(([s])=>s===5))await hit(s,f);await w();ok((await p.innerText('#prompt')).includes('¡Todos!'),'ronda sin fallos');
   await w(1400);ok((await p.innerText('#prompt')).includes('Todos los'),'y sigue sola');
 },
+async octavas(b){
+  const {p}=await mk(b,{strings:[4,5,6],fr:[0,1,2,3,4,5,6,7,8,9,10,11,12],mode:'oct'},null,'iPhone 15 Pro');const w=t=>p.waitForTimeout(t||150);
+  const M={4:50,5:45,6:40},sel=[];for(const s of [6,5,4])for(let f=0;f<=12;f++)sel.push([s,f]);
+  const ask=async()=>{await p.waitForFunction(()=>/Octavas de/.test(document.querySelector('#prompt').innerText));
+    const g=p.locator('#board .m.ref'),s=+await g.getAttribute('data-s'),f=+await g.getAttribute('data-f'),m=M[s]+f;
+    return {s,f,m,t:sel.filter(([a,b])=>Math.abs(M[a]+b-m)===12),u:sel.filter(([a,b])=>M[a]+b===m&&!(a===s&&b===f))}};
+  const hit=(s,f)=>p.locator(`#board .hit[data-s="${s}"][data-f="${f}"]`).tap();
+  await p.tap('#start');let q=await ask(),r=0;
+  while(!q.u.length&&r++<30){for(const [s,f] of q.t)await hit(s,f);await w(1450);q=await ask()}
+  ok(q.u.length>0,'hay una ronda con la misma nota a la misma altura en otra cuerda');
+  await hit(q.s,q.f);await w();ok(!(await p.innerText('#prompt')).includes('eso es'),'tocar la nota marcada no cuenta');
+  const [us,uf]=q.u[0];await hit(us,uf);await w();
+  ok((await p.innerText('#prompt')).includes('a la misma altura'),'misma altura: lo explica · '+(await p.innerText('.ps')));
+  const before=await st(p);for(const [s,f] of q.t)await hit(s,f);await w();
+  const pr=await p.innerText('#prompt');ok(pr.includes('con fallo')&&/hacia/.test(pr),'cuenta como fallo, con la forma de la octava: '+pr.replace(/\n/g,' | '));
+  await p.tap('#skip');q=await ask();await p.tap('#skip');await w();ok(await p.locator('#board .m.q').count()===q.t.length,'Mostrar enseña las octavas');
+  for(const [s,f] of q.t)await hit(s,f);await w();await p.tap('#back');await w(250);
+  ok(await p.isVisible('[data-res=fails]'),'resultado con fallos');await p.tap('[data-res=fails]');await w();r=0;
+  while(r<15&&!(await p.isVisible('#result'))){q=await ask();for(const [s,f] of q.t)await hit(s,f);r++;await w(1450)}
+  ok(await p.isVisible('#result')&&(await p.innerText('#resT'))==='¡Fallos superados!',`fallos superados tras ${r} rondas`);
+  const h=await hist(p);ok(h.length&&h.every(x=>x.k==='o'&&x.rs>0&&x.rf>=0),'historial de Octavas (k, rs, rf)');
+  // sin octavas posibles
+  await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('diapason-v1'));s.strings=[6];s.fr=[1,2,3];localStorage.setItem('diapason-v1',JSON.stringify(s))});await p.reload();
+  await p.tap('#start');await w();ok((await p.innerText('#prompt')).includes('No hay octavas')&&await p.locator('#board .hit').count()===0,'sin octavas posibles: lo dice');
+},
 async insecure(b){
   const {p}=await mk(b,{mic:true,mode:'find'},'http://app.test/');await p.tap('#start');await p.waitForTimeout(200);ok((await p.innerText('#micT')).includes('https'),await p.innerText('#micT'));
 },
